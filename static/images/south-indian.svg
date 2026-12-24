@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 280" fill="none">
+  <rect width="400" height="280" fill="#FEF7EC"/>
+  <circle cx="200" cy="142" r="96" fill="#E5E7EB"/>
+  <circle cx="200" cy="142" r="88" fill="#FFFFFF"/>
+  <!-- Crisp Golden Dosa -->
+  <path d="M125 170L245 78L278 168C230 185 168 186 125 170Z" fill="#D97706"/>
+  <path d="M132 166L242 86L268 162C225 176 172 178 132 166Z" fill="#F59E0B"/>
+  <!-- Idlis -->
+  <circle cx="155" cy="112" r="22" fill="#F9FAFB" stroke="#E5E7EB" stroke-width="2"/>
+  <circle cx="188" cy="100" r="20" fill="#F9FAFB" stroke="#E5E7EB" stroke-width="2"/>
+  <!-- Sambar & Chutneys -->
+  <circle cx="155" cy="192" r="24" fill="#EA580C"/>
+  <circle cx="208" cy="196" r="20" fill="#16A34A"/>
+  <circle cx="255" cy="188" r="20" fill="#FDE68A"/>
+</svg>

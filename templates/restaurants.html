@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block title %}Explore Restaurants – CloudBite{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+    <div>
+      <h1 class="cb-section-title mb-1">Explore Restaurants</h1>
+      <p class="text-muted mb-0">Discover curated kitchens near you and order fresh meals</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+      <input id="rest-search" type="search" class="form-control" style="min-width:240px" placeholder="Search restaurants or cuisine..." />
+      <select id="rest-cuisine-filter" class="form-select" style="width:auto">
+        <option value="all">All Cuisines</option>
+      </select>
+    </div>
+  </div>
+
+  <div id="restaurants-grid" class="row g-4">
+    <div class="col-12 text-center py-5 text-muted">Loading restaurants...</div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const esc = CloudBite.escapeHtml;
+  const searchInput = document.getElementById("rest-search");
+  const cuisineSelect = document.getElementById("rest-cuisine-filter");
+  const grid = document.getElementById("restaurants-grid");
+
+  const params = new URLSearchParams(window.location.search);
+  if (params.get("q")) searchInput.value = params.get("q");
+
+  async function initFilters() {
+    try {
+      const data = await CloudBite.api("/api/restaurants?limit=100");
+      const cuisines = [...new Set((data.restaurants || []).map(r => r.cuisine).filter(Boolean))];
+      cuisines.forEach(c => {
+        const opt = document.createElement("option");
+        opt.value = c;
+        opt.textContent = c;
+        cuisineSelect.appendChild(opt);
+      });
+      if (params.get("cuisine")) cuisineSelect.value = params.get("cuisine");
+    } catch {}
+  }
+
+  async function loadRestaurants() {
+    const q = searchInput.value.trim();
+    const cuisine = cuisineSelect.value;
+    grid.innerHTML = `<div class="col-12 text-center py-5 text-muted">Searching kitchens...</div>`;
+    try {
+      const url = `/api/restaurants?q=${encodeURIComponent(q)}&cuisine=${encodeURIComponent(cuisine)}`;
+      const data = await CloudBite.api(url);
+      const list = data.restaurants || [];
+      if (!list.length) {
+        grid.innerHTML = `
+          <div class="col-12 text-center py-5 cb-card-static">
+            <i class="bi bi-search fs-1 text-muted d-block mb-2"></i>
+            <h5 class="fw-bold">No matching restaurants found</h5>
+            <p class="text-muted small">Try clearing your search or selecting another cuisine.</p>
+          </div>`;
+        return;
+      }
+      grid.innerHTML = list.map(r => `
+        <div class="col-md-6 col-lg-4">
+          <div class="cb-card d-flex flex-column">
+            <img src="${esc(r.image)}" alt="${esc(r.name)}" class="cb-card-img" />
+            <div class="p-4 d-flex flex-column flex-grow-1">
+              <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                <h5 class="fw-bold mb-0">${esc(r.name)}</h5>
+                <span class="cb-rating-badge">★ ${Number(r.rating).toFixed(1)}</span>
+              </div>
+              <div class="small fw-semibold mb-2" style="color:var(--cb-orange)">${esc(r.cuisine)} &bull; ${esc(r.delivery_time || "25-35 mins")}</div>
+              <p class="small text-muted flex-grow-1">${esc(r.description)}</p>
+              <div class="small text-secondary mb-3"><i class="bi bi-geo-alt me-1"></i>${esc(r.address)}</div>
+              <a href="/restaurants/${encodeURIComponent(r.restaurant_id)}" class="btn btn-cb-primary w-100">View Menu &amp; Order</a>
+            </div>
+          </div>
+        </div>
+      `).join("");
+    } catch (err) {
+      grid.innerHTML = `<div class="col-12 alert alert-danger">${esc(err.message)}</div>`;
+    }
+  }
+
+  let debounceTimer;
+  searchInput.addEventListener("input", () => {
+    clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(loadRestaurants, 250);
+  });
+  cuisineSelect.addEventListener("change", loadRestaurants);
+
+  initFilters().then(loadRestaurants);
+});
+</script>
+{% endblock %}

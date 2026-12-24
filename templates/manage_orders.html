@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block title %}Manage Orders – CloudBite Admin{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+      <h1 class="cb-section-title mb-1">Order Management</h1>
+      <p class="text-muted mb-0">Monitor all platform orders and advance lifecycle statuses</p>
+    </div>
+    <div class="d-flex gap-2">
+      <select id="admin-order-filter" class="form-select form-select-sm" style="width:auto">
+        <option value="">All Statuses</option>
+        <option value="Pending">Pending</option>
+        <option value="Confirmed">Confirmed</option>
+        <option value="Preparing">Preparing</option>
+        <option value="Out for Delivery">Out for Delivery</option>
+        <option value="Delivered">Delivered</option>
+        <option value="Cancelled">Cancelled</option>
+        <option value="Rejected">Rejected</option>
+      </select>
+      <a href="{{ url_for('admin_dashboard_page') }}" class="btn btn-cb-outline btn-sm">Dashboard</a>
+    </div>
+  </div>
+
+  <div class="cb-card-static p-4">
+    <div class="table-responsive">
+      <table class="table align-middle small mb-0">
+        <thead class="table-light">
+          <tr><th>Order</th><th>Customer</th><th>Restaurant</th><th>Items</th><th>Total</th><th>Status</th><th>Update Status</th></tr>
+        </thead>
+        <tbody id="admin-orders-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const esc = CloudBite.escapeHtml;
+  const tbody = document.getElementById("admin-orders-tbody");
+  const filterEl = document.getElementById("admin-order-filter");
+
+  const transitions = {
+    "Pending": ["Confirmed", "Rejected", "Cancelled"],
+    "Confirmed": ["Preparing", "Cancelled"],
+    "Preparing": ["Out for Delivery", "Cancelled"],
+    "Out for Delivery": ["Delivered"],
+    "Delivered": [],
+    "Cancelled": [],
+    "Rejected": [],
+  };
+
+  async function loadOrders() {
+    const status = filterEl.value;
+    const qs = status ? `?status=${encodeURIComponent(status)}` : "";
+    const data = await CloudBite.api(`/api/admin/orders${qs}`);
+    const orders = data.orders || [];
+    if (!orders.length) {
+      tbody.innerHTML = `<tr><td colspan="7" class="text-center text-muted py-4">No orders match this filter.</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = orders.map(o => {
+      const nextOpts = transitions[o.status] || [];
+      return `
+        <tr>
+          <td>
+            <div class="fw-bold"><a href="/track-order/${encodeURIComponent(o.order_id)}">${esc(o.order_id)}</a></div>
+            <div class="text-muted">${new Date(o.created_at).toLocaleString()}</div>
+          </td>
+          <td>${esc(o.customer_name)}<br/><span class="text-muted">${esc(o.customer_phone)}</span></td>
+          <td>${esc(o.restaurant_name)}</td>
+          <td>${o.items.map(i => `${i.quantity}× ${esc(i.name)}`).join(", ")}</td>
+          <td class="fw-bold">${CloudBite.formatCurrency(o.total_amount)}</td>
+          <td>${CloudBite.statusBadge(o.status)}</td>
+          <td>
+            ${
+              nextOpts.length
+                ? `<div class="d-flex gap-1">
+                    ${nextOpts.map(ns => `<button class="btn btn-sm btn-outline-dark status-action-btn" data-id="${esc(o.order_id)}" data-status="${esc(ns)}">${esc(ns)}</button>`).join("")}
+                   </div>`
+                : `<span class="text-muted">Completed</span>`
+            }
+          </td>
+        </tr>`;
+    }).join("");
+
+    tbody.querySelectorAll(".status-action-btn").forEach(btn => {
+      btn.addEventListener("click", async () => {
+        try {
+          await CloudBite.api(`/api/orders/${encodeURIComponent(btn.dataset.id)}/status`, {
+            method: "PUT",
+            body: { status: btn.dataset.status },
+          });
+          CloudBite.toast(`Order updated to ${btn.dataset.status}`, "success");
+          loadOrders();
+        } catch (err) {
+          CloudBite.toast(err.message, "error");
+        }
+      });
+    });
+  }
+
+  filterEl.addEventListener("change", loadOrders);
+  loadOrders();
+});
+</script>
+{% endblock %}

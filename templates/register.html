@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}Create Account – CloudBite{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="row justify-content-center">
+    <div class="col-md-7 col-lg-6">
+      <div class="cb-card-static p-4 p-md-5">
+        <div class="text-center mb-4">
+          <h2 class="fw-bold mb-1">Join CloudBite</h2>
+          <p class="text-muted small">Order fresh meals and track deliveries in real time</p>
+        </div>
+
+        <div id="reg-error" class="alert alert-danger d-none small"></div>
+
+        <form id="register-form" novalidate>
+          <div class="mb-3">
+            <label for="reg-name" class="form-label fw-semibold small">Full Name</label>
+            <input type="text" class="form-control" id="reg-name" required minlength="2" placeholder="e.g., Rohan Verma" />
+          </div>
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <label for="reg-email" class="form-label fw-semibold small">Email Address</label>
+              <input type="email" class="form-control" id="reg-email" required placeholder="rohan@example.com" />
+            </div>
+            <div class="col-md-6">
+              <label for="reg-phone" class="form-label fw-semibold small">Phone Number</label>
+              <input type="tel" class="form-control" id="reg-phone" required placeholder="+91 98765 43210" />
+            </div>
+          </div>
+          <div class="mb-3">
+            <label for="reg-address" class="form-label fw-semibold small">Default Delivery Address</label>
+            <textarea class="form-control" id="reg-address" rows="2" required minlength="5" placeholder="Flat / Street, Area, City & PIN"></textarea>
+          </div>
+          <div class="mb-4">
+            <label for="reg-password" class="form-label fw-semibold small">Password (min 6 characters)</label>
+            <input type="password" class="form-control" id="reg-password" required minlength="6" placeholder="Create a strong password" />
+          </div>
+          <button type="submit" class="btn btn-cb-primary w-100 py-2">Create Customer Account</button>
+        </form>
+
+        <div class="text-center mt-4 small">
+          Already have an account? <a href="{{ url_for('login_page') }}" class="fw-bold" style="color:var(--cb-orange)">Sign In</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const form = document.getElementById("register-form");
+  const errBox = document.getElementById("reg-error");
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    errBox.classList.add("d-none");
+
+    const payload = {
+      name: document.getElementById("reg-name").value.trim(),
+      email: document.getElementById("reg-email").value.trim(),
+      phone: document.getElementById("reg-phone").value.trim(),
+      address: document.getElementById("reg-address").value.trim(),
+      password: document.getElementById("reg-password").value,
+    };
+
+    if (!payload.name || !payload.email || !payload.phone || !payload.address || payload.password.length < 6) {
+      errBox.textContent = "Please fill all fields accurately (password min 6 chars).";
+      errBox.classList.remove("d-none");
+      return;
+    }
+
+    try {
+      await CloudBite.api("/api/register", { method: "POST", body: payload });
+      CloudBite.toast("Account created! Welcome to CloudBite.", "success");
+      window.location.href = "/restaurants";
+    } catch (err) {
+      errBox.textContent = err.message || "Registration failed.";
+      errBox.classList.remove("d-none");
+    }
+  });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,224 @@
+{% extends "base.html" %}
+{% block title %}Manage Restaurants – CloudBite Admin{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+      <h1 class="cb-section-title mb-1">Manage Restaurants &amp; Categories</h1>
+      <p class="text-muted mb-0">Add, edit, activate/deactivate, or remove restaurant partners and food categories</p>
+    </div>
+    <a href="{{ url_for('admin_dashboard_page') }}" class="btn btn-cb-outline btn-sm">Back to Dashboard</a>
+  </div>
+
+  <div class="row g-4">
+    <!-- Add / Edit Restaurant Form -->
+    <div class="col-lg-4">
+      <div class="cb-card-static p-4 mb-4">
+        <h5 id="rest-form-title" class="fw-bold mb-3">Add New Restaurant</h5>
+        <form id="rest-form">
+          <input type="hidden" id="edit-rest-id" />
+          <div class="mb-2">
+            <label class="form-label small fw-semibold">Restaurant Name</label>
+            <input type="text" id="r-name" class="form-control form-control-sm" required />
+          </div>
+          <div class="mb-2">
+            <label class="form-label small fw-semibold">Cuisine</label>
+            <input type="text" id="r-cuisine" class="form-control form-control-sm" required placeholder="e.g., North Indian" />
+          </div>
+          <div class="mb-2">
+            <label class="form-label small fw-semibold">Address</label>
+            <input type="text" id="r-address" class="form-control form-control-sm" required />
+          </div>
+          <div class="mb-2">
+            <label class="form-label small fw-semibold">Description</label>
+            <textarea id="r-desc" class="form-control form-control-sm" rows="2"></textarea>
+          </div>
+          <div class="row g-2 mb-2">
+            <div class="col-6">
+              <label class="form-label small fw-semibold">Delivery Time</label>
+              <input type="text" id="r-time" class="form-control form-control-sm" value="25-35 mins" />
+            </div>
+            <div class="col-6">
+              <label class="form-label small fw-semibold">Rating</label>
+              <input type="number" step="0.1" min="1" max="5" id="r-rating" class="form-control form-control-sm" value="4.6" />
+            </div>
+          </div>
+          <div class="mb-2">
+            <label class="form-label small fw-semibold">Image Path</label>
+            <input type="text" id="r-image" class="form-control form-control-sm" value="/static/images/restaurant-spice-garden.jpg" />
+          </div>
+          <div class="form-check form-switch mb-3">
+            <input class="form-check-input" type="checkbox" id="r-active" checked />
+            <label class="form-check-label small" for="r-active">Active &amp; Accepting Orders</label>
+          </div>
+          <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-cb-primary btn-sm flex-grow-1">Save Restaurant</button>
+            <button type="button" id="rest-cancel-edit" class="btn btn-cb-outline btn-sm d-none">Cancel</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Category Management -->
+      <div class="cb-card-static p-4">
+        <h5 class="fw-bold mb-3">Food Categories</h5>
+        <form id="cat-add-form" class="d-flex gap-2 mb-3">
+          <input type="text" id="new-cat-name" class="form-control form-control-sm" placeholder="New category name" required />
+          <button type="submit" class="btn btn-cb-dark btn-sm">Add</button>
+        </form>
+        <div id="cat-list" class="d-flex flex-wrap gap-2"></div>
+      </div>
+    </div>
+
+    <!-- Restaurant List -->
+    <div class="col-lg-8">
+      <div class="cb-card-static p-4">
+        <h5 class="fw-bold mb-3">All Restaurants</h5>
+        <div class="table-responsive">
+          <table class="table align-middle small mb-0">
+            <thead class="table-light">
+              <tr><th>Restaurant</th><th>Cuisine</th><th>Status</th><th>Actions</th></tr>
+            </thead>
+            <tbody id="admin-rest-tbody">
+              <tr><td colspan="4" class="text-center text-muted py-4">Loading...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const esc = CloudBite.escapeHtml;
+  const tbody = document.getElementById("admin-rest-tbody");
+  const form = document.getElementById("rest-form");
+  const cancelBtn = document.getElementById("rest-cancel-edit");
+
+  function resetForm() {
+    document.getElementById("edit-rest-id").value = "";
+    document.getElementById("rest-form-title").textContent = "Add New Restaurant";
+    form.reset();
+    document.getElementById("r-time").value = "25-35 mins";
+    document.getElementById("r-rating").value = "4.6";
+    document.getElementById("r-image").value = "/static/images/restaurant-spice-garden.jpg";
+    document.getElementById("r-active").checked = true;
+    cancelBtn.classList.add("d-none");
+  }
+
+  async function loadRestaurants() {
+    const data = await CloudBite.api("/api/restaurants?active_only=false&limit=100");
+    const list = data.restaurants || [];
+    tbody.innerHTML = list.map(r => `
+      <tr>
+        <td>
+          <div class="fw-bold">${esc(r.name)}</div>
+          <div class="text-muted">${esc(r.address)}</div>
+        </td>
+        <td>${esc(r.cuisine)}</td>
+        <td>${r.is_active ? `<span class="badge bg-success">Active</span>` : `<span class="badge bg-secondary">Inactive</span>`}</td>
+        <td>
+          <div class="d-flex gap-1">
+            <button class="btn btn-sm btn-outline-primary edit-r-btn" data-id="${esc(r.restaurant_id)}">Edit</button>
+            <button class="btn btn-sm btn-outline-danger del-r-btn" data-id="${esc(r.restaurant_id)}">Delete</button>
+          </div>
+        </td>
+      </tr>`).join("");
+
+    tbody.querySelectorAll(".edit-r-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const r = list.find(x => x.restaurant_id === btn.dataset.id);
+        if (!r) return;
+        document.getElementById("edit-rest-id").value = r.restaurant_id;
+        document.getElementById("rest-form-title").textContent = `Edit: ${r.name}`;
+        document.getElementById("r-name").value = r.name;
+        document.getElementById("r-cuisine").value = r.cuisine;
+        document.getElementById("r-address").value = r.address;
+        document.getElementById("r-desc").value = r.description;
+        document.getElementById("r-time").value = r.delivery_time || "25-35 mins";
+        document.getElementById("r-rating").value = r.rating || 4.5;
+        document.getElementById("r-image").value = r.image || "/static/images/restaurant-spice-garden.jpg";
+        document.getElementById("r-active").checked = Boolean(r.is_active);
+        cancelBtn.classList.remove("d-none");
+      });
+    });
+
+    tbody.querySelectorAll(".del-r-btn").forEach(btn => {
+      btn.addEventListener("click", async () => {
+        if (!confirm("Delete this restaurant and its menu items?")) return;
+        await CloudBite.api(`/api/restaurants/${encodeURIComponent(btn.dataset.id)}`, { method: "DELETE" });
+        CloudBite.toast("Restaurant deleted.", "success");
+        loadRestaurants();
+      });
+    });
+  }
+
+  async function loadCategories() {
+    const data = await CloudBite.api("/api/categories");
+    const catList = document.getElementById("cat-list");
+    catList.innerHTML = (data.categories || []).map(c => `
+      <span class="badge text-bg-light border d-inline-flex align-items-center gap-2 py-2 px-2">
+        ${esc(c)}
+        <button type="button" class="btn-close" style="font-size:0.6rem" data-cat="${esc(c)}" aria-label="Remove"></button>
+      </span>`).join("");
+
+    catList.querySelectorAll("button").forEach(btn => {
+      btn.addEventListener("click", async () => {
+        await CloudBite.api(`/api/categories/${encodeURIComponent(btn.dataset.cat)}`, { method: "DELETE" });
+        CloudBite.toast("Category removed.", "info");
+        loadCategories();
+      });
+    });
+  }
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const editId = document.getElementById("edit-rest-id").value;
+    const payload = {
+      name: document.getElementById("r-name").value.trim(),
+      cuisine: document.getElementById("r-cuisine").value.trim(),
+      address: document.getElementById("r-address").value.trim(),
+      description: document.getElementById("r-desc").value.trim(),
+      delivery_time: document.getElementById("r-time").value.trim(),
+      rating: Number(document.getElementById("r-rating").value),
+      image: document.getElementById("r-image").value.trim(),
+      is_active: document.getElementById("r-active").checked,
+    };
+    try {
+      if (editId) {
+        await CloudBite.api(`/api/restaurants/${encodeURIComponent(editId)}`, { method: "PUT", body: payload });
+        CloudBite.toast("Restaurant updated!", "success");
+      } else {
+        await CloudBite.api("/api/restaurants", { method: "POST", body: payload });
+        CloudBite.toast("Restaurant created!", "success");
+      }
+      resetForm();
+      loadRestaurants();
+    } catch (err) {
+      CloudBite.toast(err.message, "error");
+    }
+  });
+
+  cancelBtn.addEventListener("click", resetForm);
+
+  document.getElementById("cat-add-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const input = document.getElementById("new-cat-name");
+    try {
+      await CloudBite.api("/api/categories", { method: "POST", body: { name: input.value.trim() } });
+      input.value = "";
+      CloudBite.toast("Category added!", "success");
+      loadCategories();
+    } catch (err) {
+      CloudBite.toast(err.message, "error");
+    }
+  });
+
+  loadRestaurants();
+  loadCategories();
+});
+</script>
+{% endblock %}

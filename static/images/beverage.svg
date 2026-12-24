@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 280" fill="none">
+  <rect width="400" height="280" fill="#ECFEFF"/>
+  <!-- Mango Lassi / Iced Beverage -->
+  <path d="M148 80H252L238 220H162L148 80Z" fill="#F59E0B"/>
+  <path d="M145 76H255" stroke="#1F242D" stroke-width="6" stroke-linecap="round"/>
+  <rect x="172" y="102" width="24" height="24" rx="5" transform="rotate(15 172 102)" fill="#FEF3C7" opacity="0.8"/>
+  <rect x="206" y="122" width="22" height="22" rx="5" transform="rotate(-12 206 122)" fill="#FEF3C7" opacity="0.8"/>
+  <path d="M214 80L234 36L262 32" stroke="#EF4444" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="248" cy="78" r="18" fill="#FDE047"/>
+</svg>

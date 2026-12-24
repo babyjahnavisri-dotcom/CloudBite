@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="csrf-token" content="{{ csrf_token }}" />
+  <title>{% block title %}CloudBite – Fresh Food Delivered Fast{% endblock %}</title>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='images/logo.svg') }}" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+  <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet" />
+  {% block head_extra %}{% endblock %}
+</head>
+<body>
+  <nav class="navbar navbar-expand-lg cb-navbar">
+    <div class="container">
+      <a class="cb-brand" href="{{ url_for('index_page') }}">
+        <img src="{{ url_for('static', filename='images/logo.svg') }}" alt="CloudBite Logo" />
+        <span>Cloud<span class="accent">Bite</span></span>
+      </a>
+      <span class="cb-mode-pill {{ app_mode }} ms-2 d-none d-sm-inline-block">{{ app_mode | upper }} MODE</span>
+
+      <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#cbNav" aria-controls="cbNav" aria-expanded="false" aria-label="Toggle navigation">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+
+      <div class="collapse navbar-collapse" id="cbNav">
+        <ul class="navbar-nav me-auto ms-lg-4 gap-1">
+          <li class="nav-item"><a class="nav-link cb-nav-link" href="{{ url_for('index_page') }}">Home</a></li>
+          <li class="nav-item"><a class="nav-link cb-nav-link" href="{{ url_for('restaurants_page') }}">Restaurants</a></li>
+          {% if current_user and current_user.role == 'customer' %}
+            <li class="nav-item"><a class="nav-link cb-nav-link" href="{{ url_for('my_orders_page') }}">My Orders</a></li>
+            <li class="nav-item"><a class="nav-link cb-nav-link" href="{{ url_for('track_order_page') }}">Track Order</a></li>
+          {% elif current_user and current_user.role == 'restaurant' %}
+            <li class="nav-item"><a class="nav-link cb-nav-link" href="{{ url_for('restaurant_dashboard_page') }}">Partner Portal</a></li>
+          {% elif current_user and current_user.role == 'admin' %}
+            <li class="nav-item"><a class="nav-link cb-nav-link" href="{{ url_for('admin_dashboard_page') }}">Admin</a></li>
+            <li class="nav-item"><a class="nav-link cb-nav-link" href="{{ url_for('manage_restaurants_page') }}">Restaurants</a></li>
+            <li class="nav-item"><a class="nav-link cb-nav-link" href="{{ url_for('manage_menu_page') }}">Menu</a></li>
+            <li class="nav-item"><a class="nav-link cb-nav-link" href="{{ url_for('manage_orders_page') }}">Orders</a></li>
+          {% endif %}
+        </ul>
+
+        <div class="d-flex align-items-center gap-2 mt-3 mt-lg-0">
+          <a href="{{ url_for('cart_page') }}" class="btn btn-cb-outline position-relative px-3 py-2" aria-label="Shopping Cart">
+            <i class="bi bi-bag-fill me-1" style="color:var(--cb-orange)"></i> Cart
+            <span data-cart-badge class="badge rounded-pill bg-danger ms-1" style="{% if not cart_count %}display:none{% endif %}">{{ cart_count }}</span>
+          </a>
+
+          {% if current_user %}
+            <div class="dropdown">
+              <button id="cb-notif-dropdown-btn" class="btn btn-cb-outline position-relative px-2 py-2" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Notifications">
+                <i class="bi bi-bell-fill"></i>
+                <span id="cb-notif-badge" class="badge rounded-pill bg-warning text-dark" style="{% if not unread_notifications_count %}display:none{% endif %}">{{ unread_notifications_count }}</span>
+              </button>
+              <div class="dropdown-menu dropdown-menu-end shadow-lg border-0 p-0" style="width:320px; border-radius:14px; overflow:hidden;">
+                <div class="d-flex justify-content-between align-items-center px-3 py-2 bg-dark text-white">
+                  <span class="fw-bold small">Order Notifications</span>
+                  <button id="cb-mark-all-read" class="btn btn-link btn-sm text-warning p-0 text-decoration-none">Mark all read</button>
+                </div>
+                <div id="cb-notif-list" style="max-height:320px; overflow-y:auto;">
+                  <div class="p-3 text-center text-muted small">Loading...</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="dropdown">
+              <button class="btn btn-cb-dark dropdown-toggle px-3 py-2" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                <i class="bi bi-person-circle me-1"></i> {{ current_user.name.split(' ')[0] }}
+              </button>
+              <ul class="dropdown-menu dropdown-menu-end shadow border-0" style="border-radius:12px;">
+                <li><span class="dropdown-item-text small text-muted">{{ current_user.email }} ({{ current_user.role }})</span></li>
+                <li><hr class="dropdown-divider" /></li>
+                <li><a class="dropdown-item" href="{{ url_for('profile_page') }}"><i class="bi bi-person me-2"></i>My Profile</a></li>
+                {% if current_user.role == 'customer' %}
+                  <li><a class="dropdown-item" href="{{ url_for('my_orders_page') }}"><i class="bi bi-receipt me-2"></i>My Orders</a></li>
+                {% elif current_user.role == 'restaurant' %}
+                  <li><a class="dropdown-item" href="{{ url_for('restaurant_dashboard_page') }}"><i class="bi bi-shop me-2"></i>Restaurant Dashboard</a></li>
+                {% elif current_user.role == 'admin' %}
+                  <li><a class="dropdown-item" href="{{ url_for('admin_dashboard_page') }}"><i class="bi bi-speedometer2 me-2"></i>Admin Dashboard</a></li>
+                {% endif %}
+                <li><hr class="dropdown-divider" /></li>
+                <li><a id="cb-logout-btn" class="dropdown-item text-danger" href="#"><i class="bi bi-box-arrow-right me-2"></i>Logout</a></li>
+              </ul>
+            </div>
+          {% else %}
+            <a href="{{ url_for('login_page') }}" class="btn btn-cb-outline px-3 py-2">Login</a>
+            <a href="{{ url_for('register_page') }}" class="btn btn-cb-primary px-3 py-2">Sign Up</a>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <main>
+    {% if page_error %}
+      <div class="container mt-4">
+        <div class="alert alert-warning rounded-4 shadow-sm">{{ page_error }}</div>
+      </div>
+    {% endif %}
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="cb-footer">
+    <div class="container">
+      <div class="row g-4">
+        <div class="col-lg-4">
+          <div class="d-flex align-items-center gap-2 mb-3">
+            <img src="{{ url_for('static', filename='images/logo.svg') }}" alt="CloudBite" width="32" height="32" />
+            <span class="fs-4 fw-bold text-white">Cloud<span style="color:var(--cb-orange)">Bite</span></span>
+          </div>
+          <p class="small text-secondary mb-3">
+            Cloud-native online food ordering and delivery platform powered by Python Flask, Amazon EC2, DynamoDB, IAM, and Amazon SNS.
+          </p>
+        </div>
+        <div class="col-6 col-lg-2">
+          <h6>Explore</h6>
+          <ul class="list-unstyled small d-flex flex-column gap-2">
+            <li><a href="{{ url_for('index_page') }}">Home</a></li>
+            <li><a href="{{ url_for('restaurants_page') }}">All Restaurants</a></li>
+            <li><a href="{{ url_for('cart_page') }}">Shopping Cart</a></li>
+            <li><a href="{{ url_for('track_order_page') }}">Track Order</a></li>
+          </ul>
+        </div>
+        <div class="col-6 col-lg-3">
+          <h6>Accounts &amp; Portals</h6>
+          <ul class="list-unstyled small d-flex flex-column gap-2">
+            <li><a href="{{ url_for('login_page') }}">Customer &amp; Partner Login</a></li>
+            <li><a href="{{ url_for('register_page') }}">Customer Registration</a></li>
+            <li><a href="{{ url_for('restaurant_dashboard_page') }}">Restaurant Dashboard</a></li>
+            <li><a href="{{ url_for('admin_login_page') }}">Admin Console</a></li>
+          </ul>
+        </div>
+        <div class="col-lg-3">
+          <h6>AWS Cloud Architecture</h6>
+          <ul class="list-unstyled small d-flex flex-column gap-2 text-secondary">
+            <li><i class="bi bi-database me-2 text-warning"></i>Amazon DynamoDB (5 Tables)</li>
+            <li><i class="bi bi-bell me-2 text-warning"></i>Amazon SNS Notifications</li>
+            <li><i class="bi bi-shield-lock me-2 text-warning"></i>IAM Role Least-Privilege</li>
+            <li><i class="bi bi-hdd-rack me-2 text-warning"></i>Amazon EC2 + Gunicorn + Nginx</li>
+          </ul>
+        </div>
+      </div>
+      <hr class="border-secondary my-4" />
+      <div class="d-flex flex-column flex-sm-row justify-content-between align-items-center small text-secondary">
+        <span>&copy; 2026 CloudBite Food Delivery Platform. Built for scalable cloud hospitality.</span>
+        <span>Cash on Delivery &bull; Real-Time Order Tracking</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}Admin Console Login – CloudBite{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="row justify-content-center">
+    <div class="col-md-6 col-lg-5">
+      <div class="cb-card-static p-4 p-md-5">
+        <div class="text-center mb-4">
+          <span class="badge bg-dark px-3 py-2 mb-2">RESTRICTED ADMIN CONSOLE</span>
+          <h2 class="fw-bold mb-1">Admin Sign In</h2>
+          <p class="text-muted small">Role-based access protected by CloudBite RBAC</p>
+        </div>
+
+        <div id="admin-login-error" class="alert alert-danger d-none small"></div>
+
+        <form id="admin-login-form" novalidate>
+          <div class="mb-3">
+            <label for="admin-email" class="form-label fw-semibold small">Admin Email</label>
+            <input type="email" class="form-control" id="admin-email" required placeholder="admin@cloudbite.local" />
+          </div>
+          <div class="mb-4">
+            <label for="admin-password" class="form-label fw-semibold small">Password</label>
+            <input type="password" class="form-control" id="admin-password" required placeholder="Enter admin password" />
+          </div>
+          <button type="submit" class="btn btn-cb-dark w-100 py-2">Access Admin Console</button>
+        </form>
+
+        {% if demo_admin_needed %}
+        <div id="demo-init-panel" class="mt-4 p-3 rounded-3 bg-light border small">
+          <h6 class="fw-bold mb-1"><i class="bi bi-shield-plus text-warning me-1"></i>Initialize Local Demo Admin</h6>
+          <p class="text-muted mb-2">No admin account exists in local demo mode yet. Create your local admin account safely below (never hardcoded).</p>
+          <div id="demo-init-result" class="alert alert-success d-none small"></div>
+          <form id="demo-init-form" class="d-flex flex-column gap-2">
+            <input type="email" id="init-admin-email" class="form-control form-control-sm" value="admin@cloudbite.local" required placeholder="Admin Email" />
+            <input type="password" id="init-admin-pw" class="form-control form-control-sm" minlength="8" placeholder="Choose password (min 8 chars) or leave blank to auto-generate" />
+            <button type="submit" class="btn btn-sm btn-cb-primary">Initialize Local Demo Admin</button>
+          </form>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const form = document.getElementById("admin-login-form");
+  const errBox = document.getElementById("admin-login-error");
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    errBox.classList.add("d-none");
+    try {
+      await CloudBite.api("/api/admin/login", {
+        method: "POST",
+        body: {
+          email: document.getElementById("admin-email").value.trim(),
+          password: document.getElementById("admin-password").value,
+        },
+      });
+      CloudBite.toast("Admin authenticated.", "success");
+      window.location.href = "/admin/dashboard";
+    } catch (err) {
+      errBox.textContent = err.message;
+      errBox.classList.remove("d-none");
+    }
+  });
+
+  const initForm = document.getElementById("demo-init-form");
+  if (initForm) {
+    initForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      errBox.classList.add("d-none");
+      const resBox = document.getElementById("demo-init-result");
+      try {
+        const email = document.getElementById("init-admin-email").value.trim();
+        const password = document.getElementById("init-admin-pw").value;
+        const data = await CloudBite.api("/api/demo/init-admin", {
+          method: "POST",
+          body: { email, password },
+        });
+        document.getElementById("admin-email").value = data.admin_email;
+        if (data.generated_password) {
+          document.getElementById("admin-password").value = data.generated_password;
+          resBox.innerHTML = `Created! Email: <strong>${CloudBite.escapeHtml(data.admin_email)}</strong><br/>Generated Password: <strong>${CloudBite.escapeHtml(data.generated_password)}</strong>`;
+        } else {
+          document.getElementById("admin-password").value = password;
+          resBox.innerHTML = `Created! Sign in with <strong>${CloudBite.escapeHtml(data.admin_email)}</strong>.`;
+        }
+        resBox.classList.remove("d-none");
+        CloudBite.toast("Demo admin initialized!", "success");
+      } catch (err) {
+        errBox.textContent = err.message;
+        errBox.classList.remove("d-none");
+      }
+    });
+  }
+});
+</script>
+{% endblock %}

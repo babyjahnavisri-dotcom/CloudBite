@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block title %}My Orders – CloudBite{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+      <h1 class="cb-section-title mb-1">My Order History</h1>
+      <p class="text-muted mb-0">Track ongoing deliveries, inspect receipts, or cancel pending orders</p>
+    </div>
+    <select id="my-orders-filter" class="form-select" style="width:auto">
+      <option value="">All Statuses</option>
+      <option value="Pending">Pending</option>
+      <option value="Confirmed">Confirmed</option>
+      <option value="Preparing">Preparing</option>
+      <option value="Out for Delivery">Out for Delivery</option>
+      <option value="Delivered">Delivered</option>
+      <option value="Cancelled">Cancelled</option>
+      <option value="Rejected">Rejected</option>
+    </select>
+  </div>
+
+  <div id="my-orders-list" class="d-flex flex-column gap-3">
+    <div class="text-center py-5 text-muted">Loading your orders...</div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const esc = CloudBite.escapeHtml;
+  const listEl = document.getElementById("my-orders-list");
+  const filterEl = document.getElementById("my-orders-filter");
+
+  async function loadOrders() {
+    const status = filterEl.value;
+    listEl.innerHTML = `<div class="text-center py-4 text-muted">Loading orders...</div>`;
+    try {
+      const qs = status ? `?status=${encodeURIComponent(status)}` : "";
+      const data = await CloudBite.api(`/api/orders${qs}`);
+      const orders = data.orders || [];
+      if (!orders.length) {
+        listEl.innerHTML = `
+          <div class="cb-card-static p-5 text-center">
+            <h5 class="fw-bold">No orders found</h5>
+            <p class="text-muted small">Ready to try something delicious?</p>
+            <a href="/restaurants" class="btn btn-cb-primary">Browse Restaurants</a>
+          </div>`;
+        return;
+      }
+
+      listEl.innerHTML = orders.map(o => {
+        const canCancel = ["Pending", "Confirmed"].includes(o.status);
+        return `
+          <div class="cb-card-static p-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+              <div>
+                <div class="d-flex align-items-center gap-2 flex-wrap">
+                  <h5 class="fw-bold mb-0">${esc(o.restaurant_name)}</h5>
+                  ${CloudBite.statusBadge(o.status)}
+                </div>
+                <div class="small text-muted mt-1">Order ID: <strong>${esc(o.order_id)}</strong> &bull; ${new Date(o.created_at).toLocaleString()}</div>
+              </div>
+              <div class="text-end">
+                <div class="fs-5 fw-bold" style="color:var(--cb-orange)">${CloudBite.formatCurrency(o.total_amount)}</div>
+                <div class="small text-muted">${esc(o.payment_method)}</div>
+              </div>
+            </div>
+            <div class="small text-secondary mb-3">
+              ${o.items.map(i => `${i.quantity} × ${esc(i.name)}`).join(", ")}
+            </div>
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pt-3 border-top">
+              <span class="small text-muted"><i class="bi bi-geo-alt me-1"></i>${esc(o.delivery_address)}</span>
+              <div class="d-flex gap-2">
+                <a href="/track-order/${encodeURIComponent(o.order_id)}" class="btn btn-cb-primary btn-sm">Track Order</a>
+                ${canCancel ? `<button class="btn btn-outline-danger btn-sm cancel-order-btn" data-id="${esc(o.order_id)}">Cancel Order</button>` : ""}
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      listEl.querySelectorAll(".cancel-order-btn").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          if (!confirm("Cancel this order?")) return;
+          try {
+            await CloudBite.api(`/api/orders/${encodeURIComponent(btn.dataset.id)}`, { method: "DELETE" });
+            CloudBite.toast("Order cancelled.", "success");
+            loadOrders();
+          } catch (err) {
+            CloudBite.toast(err.message, "error");
+          }
+        });
+      });
+    } catch (err) {
+      listEl.innerHTML = `<div class="alert alert-danger">${esc(err.message)}</div>`;
+    }
+  }
+
+  filterEl.addEventListener("change", loadOrders);
+  loadOrders();
+});
+</script>
+{% endblock %}

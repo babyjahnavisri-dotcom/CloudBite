@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+{% block title %}Checkout – CloudBite{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <h1 class="cb-section-title mb-1">Checkout</h1>
+  <p class="text-muted mb-4">Confirm your delivery address and place your Cash on Delivery order</p>
+
+  <div id="checkout-empty" class="cb-card-static p-5 text-center d-none">
+    <h4 class="fw-bold">Nothing to check out</h4>
+    <p class="text-muted">Your cart is empty. Add delicious items from our restaurants first.</p>
+    <a href="{{ url_for('restaurants_page') }}" class="btn btn-cb-primary">Browse Restaurants</a>
+  </div>
+
+  <div id="checkout-grid" class="row g-4">
+    <div class="col-lg-7">
+      <div class="cb-card-static p-4 p-md-5">
+        <h5 class="fw-bold mb-3"><i class="bi bi-geo-alt-fill me-2" style="color:var(--cb-orange)"></i>Delivery Details</h5>
+        <div id="checkout-error" class="alert alert-danger d-none small"></div>
+        <form id="checkout-form" novalidate>
+          <div class="mb-3">
+            <label for="chk-phone" class="form-label fw-semibold small">Contact Phone Number</label>
+            <input type="tel" class="form-control" id="chk-phone" value="{{ current_user.phone if current_user else '' }}" required />
+          </div>
+          <div class="mb-3">
+            <label for="chk-address" class="form-label fw-semibold small">Delivery Address</label>
+            <textarea class="form-control" id="chk-address" rows="3" required>{{ current_user.address if current_user else '' }}</textarea>
+          </div>
+          <div class="mb-4">
+            <label for="chk-notes" class="form-label fw-semibold small">Delivery Instructions (Optional)</label>
+            <input type="text" class="form-control" id="chk-notes" placeholder="e.g., Ring doorbell twice, leave at gate" maxlength="200" />
+          </div>
+
+          <h5 class="fw-bold mb-3"><i class="bi bi-cash-coin me-2" style="color:var(--cb-orange)"></i>Payment Method</h5>
+          <div class="p-3 rounded-3 border bg-light mb-4">
+            <div class="form-check">
+              <input class="form-check-input" type="radio" name="payment_method" id="pay-cod" value="Cash on Delivery" checked />
+              <label class="form-check-label fw-bold" for="pay-cod">
+                Cash on Delivery (COD)
+              </label>
+              <div class="small text-muted">Pay cash or UPI directly to the delivery partner upon arrival.</div>
+            </div>
+          </div>
+
+          <button id="place-order-btn" type="submit" class="btn btn-cb-primary btn-lg w-100">
+            Place Order &amp; Notify Kitchen
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <div class="col-lg-5">
+      <div class="cb-card-static p-4">
+        <h5 class="fw-bold mb-1">Order Summary</h5>
+        <div id="chk-rest-name" class="small fw-semibold mb-3" style="color:var(--cb-orange)">Loading...</div>
+        <div id="chk-items" class="d-flex flex-column gap-2 mb-3"></div>
+        <hr />
+        <div class="d-flex justify-content-between small mb-2">
+          <span class="text-muted">Subtotal</span>
+          <span id="chk-subtotal" class="fw-semibold">₹0.00</span>
+        </div>
+        <div class="d-flex justify-content-between small mb-2">
+          <span class="text-muted">Delivery Fee</span>
+          <span id="chk-delivery" class="fw-semibold">₹0.00</span>
+        </div>
+        <div class="d-flex justify-content-between small mb-3">
+          <span class="text-muted">GST (5%)</span>
+          <span id="chk-tax" class="fw-semibold">₹0.00</span>
+        </div>
+        <hr />
+        <div class="d-flex justify-content-between fs-5 fw-bold">
+          <span>Amount Payable (COD)</span>
+          <span id="chk-total" style="color:var(--cb-orange)">₹0.00</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const esc = CloudBite.escapeHtml;
+  const idempotencyKey = (crypto && crypto.randomUUID) ? crypto.randomUUID() : `idem-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+  const form = document.getElementById("checkout-form");
+  const errBox = document.getElementById("checkout-error");
+  const submitBtn = document.getElementById("place-order-btn");
+
+  async function loadSummary() {
+    try {
+      const data = await CloudBite.api("/api/cart");
+      const cart = data.cart;
+      if (!cart || !cart.items || !cart.items.length) {
+        document.getElementById("checkout-grid").classList.add("d-none");
+        document.getElementById("checkout-empty").classList.remove("d-none");
+        return;
+      }
+      document.getElementById("chk-rest-name").textContent = cart.restaurant_name;
+      document.getElementById("chk-items").innerHTML = cart.items.map(i => `
+        <div class="d-flex justify-content-between small">
+          <span>${i.quantity} × ${esc(i.name)}</span>
+          <span class="fw-semibold">${CloudBite.formatCurrency(i.line_total)}</span>
+        </div>
+      `).join("");
+      document.getElementById("chk-subtotal").textContent = CloudBite.formatCurrency(cart.subtotal);
+      document.getElementById("chk-delivery").textContent = CloudBite.formatCurrency(cart.delivery_fee);
+      document.getElementById("chk-tax").textContent = CloudBite.formatCurrency(cart.tax_amount);
+      document.getElementById("chk-total").textContent = CloudBite.formatCurrency(cart.total_amount);
+    } catch (err) {
+      CloudBite.toast(err.message, "error");
+    }
+  }
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    errBox.classList.add("d-none");
+    const phone = document.getElementById("chk-phone").value.trim();
+    const delivery_address = document.getElementById("chk-address").value.trim();
+    const delivery_notes = document.getElementById("chk-notes").value.trim();
+
+    if (delivery_address.length < 5 || phone.length < 7) {
+      errBox.textContent = "Please provide a valid phone number and delivery address.";
+      errBox.classList.remove("d-none");
+      return;
+    }
+
+    submitBtn.disabled = true;
+    submitBtn.textContent = "Placing Order...";
+
+    try {
+      const data = await CloudBite.api("/api/orders", {
+        method: "POST",
+        body: {
+          phone,
+          delivery_address,
+          delivery_notes,
+          payment_method: "Cash on Delivery",
+          idempotency_key: idempotencyKey,
+        },
+      });
+      await CloudBite.refreshCartBadge();
+      window.location.href = `/order-success/${encodeURIComponent(data.order.order_id)}`;
+    } catch (err) {
+      errBox.textContent = err.message || "Could not place order.";
+      errBox.classList.remove("d-none");
+      submitBtn.disabled = false;
+      submitBtn.textContent = "Place Order & Notify Kitchen";
+    }
+  });
+
+  loadSummary();
+});
+</script>
+{% endblock %}

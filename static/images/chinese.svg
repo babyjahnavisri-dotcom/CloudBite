@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 280" fill="none">
+  <rect width="400" height="280" fill="#FFF7ED"/>
+  <circle cx="200" cy="150" r="88" fill="#1F242D"/>
+  <circle cx="200" cy="145" r="76" fill="#DC2626"/>
+  <circle cx="200" cy="145" r="66" fill="#FEF3C7"/>
+  <!-- Noodles swirl -->
+  <path d="M150 140C165 120 190 120 205 140C220 160 240 155 252 135" stroke="#F59E0B" stroke-width="8" stroke-linecap="round"/>
+  <path d="M152 162C170 145 198 148 214 166C228 178 244 170 250 156" stroke="#D97706" stroke-width="8" stroke-linecap="round"/>
+  <!-- Chopsticks -->
+  <line x1="230" y1="62" x2="320" y2="112" stroke="#78350F" stroke-width="7" stroke-linecap="round"/>
+  <line x1="220" y1="76" x2="314" y2="128" stroke="#92400E" stroke-width="7" stroke-linecap="round"/>
+  <circle cx="176" cy="128" r="8" fill="#16A34A"/>
+  <circle cx="222" cy="132" r="8" fill="#EF4444"/>
+</svg>

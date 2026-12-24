@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Page Not Found – CloudBite{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+      <div class="cb-card-static p-5 text-center">
+        <div class="display-4 fw-bold mb-2" style="color:var(--cb-orange)">404</div>
+        <h2 class="fw-bold mb-2">Oops! Page Not Found</h2>
+        <p class="text-muted mb-4">
+          The page you are looking for might have been moved or doesn't exist. Let's get you back to fresh food.
+        </p>
+        <div class="d-flex flex-wrap justify-content-center gap-3">
+          <a href="{{ url_for('index_page') }}" class="btn btn-cb-primary px-4">Go to Homepage</a>
+          <a href="{{ url_for('restaurants_page') }}" class="btn btn-cb-outline px-4">Explore Restaurants</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

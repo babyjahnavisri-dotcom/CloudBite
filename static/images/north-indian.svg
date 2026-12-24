@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 280" fill="none">
+  <rect width="400" height="280" fill="#FFF1E6"/>
+  <rect x="65" y="55" width="270" height="170" rx="28" fill="#1F242D"/>
+  <!-- Butter Chicken / Paneer Makhani Bowl -->
+  <circle cx="155" cy="140" r="56" fill="#EA580C"/>
+  <circle cx="155" cy="140" r="46" fill="#F97316"/>
+  <rect x="132" y="122" width="22" height="18" rx="6" fill="#FEF3C7"/>
+  <rect x="160" y="138" width="22" height="18" rx="6" fill="#FEF3C7"/>
+  <path d="M138 156C150 164 166 160 174 148" stroke="#FFFBEB" stroke-width="4" stroke-linecap="round"/>
+  <!-- Garlic Naan -->
+  <ellipse cx="262" cy="142" rx="48" ry="62" transform="rotate(14 262 142)" fill="#FDE68A"/>
+  <ellipse cx="262" cy="142" rx="38" ry="50" transform="rotate(14 262 142)" fill="#FCD34D"/>
+  <circle cx="254" cy="126" r="5" fill="#92400E" opacity="0.5"/>
+  <circle cx="272" cy="155" r="6" fill="#92400E" opacity="0.5"/>
+  <circle cx="262" cy="138" r="4" fill="#16A34A"/>
+</svg>

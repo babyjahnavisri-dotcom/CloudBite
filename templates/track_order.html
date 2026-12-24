@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% block title %}Track Order – CloudBite{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+      <h1 class="cb-section-title mb-1">Track Your Order</h1>
+      <p class="text-muted mb-0">Live order lifecycle status and Amazon SNS / local notification timeline</p>
+    </div>
+    <form id="track-lookup-form" class="d-flex gap-2">
+      <input id="track-order-input" type="text" class="form-control" value="{{ order_id }}" placeholder="Enter Order ID (e.g. ORD-...)" required />
+      <button type="submit" class="btn btn-cb-primary">Track</button>
+    </form>
+  </div>
+
+  <div id="track-container" class="cb-card-static p-4 p-md-5">
+    <div class="text-center text-muted py-4">Select or enter an Order ID above to view live tracking.</div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const esc = CloudBite.escapeHtml;
+  const container = document.getElementById("track-container");
+  const input = document.getElementById("track-order-input");
+  const form = document.getElementById("track-lookup-form");
+  const steps = ["Pending", "Confirmed", "Preparing", "Out for Delivery", "Delivered"];
+
+  async function loadOrder(orderId) {
+    if (!orderId) {
+      try {
+        const listData = await CloudBite.api("/api/orders?limit=1");
+        if (listData.orders && listData.orders.length) {
+          orderId = listData.orders[0].order_id;
+          input.value = orderId;
+        } else {
+          return;
+        }
+      } catch {
+        return;
+      }
+    }
+
+    container.innerHTML = `<div class="text-center text-muted py-4">Fetching status for ${esc(orderId)}...</div>`;
+    try {
+      const data = await CloudBite.api(`/api/orders/${encodeURIComponent(orderId)}`);
+      const o = data.order;
+      const notifs = data.notifications || [];
+      const currentIdx = steps.indexOf(o.status);
+      const isClosedBad = ["Cancelled", "Rejected"].includes(o.status);
+
+      container.innerHTML = `
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+          <div>
+            <h4 class="fw-bold mb-1">${esc(o.restaurant_name)} &mdash; ${esc(o.order_id)}</h4>
+            <div class="small text-muted">Placed on ${new Date(o.created_at).toLocaleString()} &bull; Last updated ${new Date(o.updated_at).toLocaleString()}</div>
+          </div>
+          <div class="d-flex align-items-center gap-2">
+            ${CloudBite.statusBadge(o.status)}
+            <button id="refresh-track-btn" class="btn btn-cb-outline btn-sm"><i class="bi bi-arrow-clockwise me-1"></i>Refresh</button>
+          </div>
+        </div>
+
+        ${
+          isClosedBad
+            ? `<div class="alert alert-danger rounded-3">This order is <strong>${esc(o.status)}</strong>.</div>`
+            : `<div class="cb-stepper">
+                ${steps.map((s, idx) => {
+                  let cls = "";
+                  if (idx < currentIdx || o.status === "Delivered") cls = "done";
+                  else if (idx === currentIdx) cls = "active";
+                  return `
+                    <div class="cb-step ${cls}">
+                      <div class="fw-bold small">${idx + 1}. ${esc(s)}</div>
+                    </div>`;
+                }).join("")}
+              </div>`
+        }
+
+        <div class="row g-4 mt-2">
+          <div class="col-md-6">
+            <h6 class="fw-bold mb-2">Order Items</h6>
+            <div class="bg-light rounded-3 p-3 border">
+              ${o.items.map(i => `
+                <div class="d-flex justify-content-between small mb-1">
+                  <span>${i.quantity} × ${esc(i.name)}</span>
+                  <span class="fw-semibold">${CloudBite.formatCurrency(i.line_total)}</span>
+                </div>
+              `).join("")}
+              <hr class="my-2" />
+              <div class="d-flex justify-content-between fw-bold">
+                <span>Total (${esc(o.payment_method)})</span>
+                <span style="color:var(--cb-orange)">${CloudBite.formatCurrency(o.total_amount)}</span>
+              </div>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <h6 class="fw-bold mb-2">Notification Log (SNS / Local)</h6>
+            <div class="bg-light rounded-3 p-3 border" style="max-height:220px; overflow-y:auto;">
+              ${
+                notifs.length
+                  ? notifs.map(n => `
+                    <div class="pb-2 mb-2 border-bottom small">
+                      <div class="fw-semibold">${esc(n.message)}</div>
+                      <div class="text-muted" style="font-size:0.75rem">${esc(n.channel)} (${esc(n.status)}) &bull; ${new Date(n.created_at).toLocaleString()}</div>
+                    </div>`).join("")
+                  : `<div class="small text-muted">No notifications recorded yet.</div>`
+              }
+            </div>
+          </div>
+        </div>
+      `;
+
+      document.getElementById("refresh-track-btn").addEventListener("click", () => loadOrder(o.order_id));
+    } catch (err) {
+      container.innerHTML = `<div class="alert alert-danger mb-0">${esc(err.message)}</div>`;
+    }
+  }
+
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    loadOrder(input.value.trim());
+  });
+
+  loadOrder(input.value.trim());
+});
+</script>
+{% endblock %}

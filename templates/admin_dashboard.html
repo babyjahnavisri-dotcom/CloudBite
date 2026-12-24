@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard – CloudBite{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+      <h1 class="cb-section-title mb-1">Admin Dashboard</h1>
+      <p class="text-muted mb-0">Platform metrics, AWS architecture status, customers, and live order feed</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+      <a href="{{ url_for('manage_restaurants_page') }}" class="btn btn-cb-primary btn-sm">Manage Restaurants</a>
+      <a href="{{ url_for('manage_menu_page') }}" class="btn btn-cb-dark btn-sm">Manage Menu</a>
+      <a href="{{ url_for('manage_orders_page') }}" class="btn btn-cb-outline btn-sm">Manage Orders</a>
+    </div>
+  </div>
+
+  <!-- KPI Row -->
+  <div class="row g-3 mb-4" id="admin-kpis">
+    <div class="col-6 col-lg-3"><div class="cb-kpi-card"><div class="cb-kpi-label">Customers</div><div class="cb-kpi-value" id="kpi-customers">-</div></div></div>
+    <div class="col-6 col-lg-3"><div class="cb-kpi-card"><div class="cb-kpi-label">Restaurants</div><div class="cb-kpi-value" id="kpi-restaurants">-</div></div></div>
+    <div class="col-6 col-lg-3"><div class="cb-kpi-card"><div class="cb-kpi-label">Food Items</div><div class="cb-kpi-value" id="kpi-menu">-</div></div></div>
+    <div class="col-6 col-lg-3"><div class="cb-kpi-card"><div class="cb-kpi-label">Total Orders / Revenue</div><div class="cb-kpi-value" id="kpi-orders">-</div></div></div>
+  </div>
+
+  <div class="row g-4">
+    <!-- Recent Orders -->
+    <div class="col-lg-8">
+      <div class="cb-card-static p-4 mb-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h5 class="fw-bold mb-0">Recent Orders</h5>
+          <a href="{{ url_for('manage_orders_page') }}" class="small fw-bold" style="color:var(--cb-orange)">View All Orders</a>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-hover align-middle small mb-0">
+            <thead class="table-light">
+              <tr>
+                <th>Order ID</th>
+                <th>Customer</th>
+                <th>Restaurant</th>
+                <th>Total</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="admin-recent-orders">
+              <tr><td colspan="5" class="text-center text-muted py-3">Loading...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Registered Customers -->
+      <div class="cb-card-static p-4">
+        <h5 class="fw-bold mb-3">Registered Customers</h5>
+        <div class="table-responsive">
+          <table class="table table-sm align-middle small mb-0">
+            <thead class="table-light">
+              <tr><th>Name</th><th>Email</th><th>Phone</th><th>Address</th></tr>
+            </thead>
+            <tbody id="admin-customers-list">
+              <tr><td colspan="4" class="text-center text-muted py-3">Loading...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Order Status Breakdown & AWS Config -->
+    <div class="col-lg-4">
+      <div class="cb-card-static p-4 mb-4">
+        <h5 class="fw-bold mb-3">Order Status Breakdown</h5>
+        <div id="admin-status-breakdown" class="d-flex flex-column gap-2 small"></div>
+      </div>
+
+      <div class="cb-card-static p-4">
+        <h5 class="fw-bold mb-3">AWS &amp; Mode Diagnostics</h5>
+        <div id="admin-system-info" class="small text-muted">Loading...</div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", async () => {
+  const esc = CloudBite.escapeHtml;
+  try {
+    const [dash, custData] = await Promise.all([
+      CloudBite.api("/api/admin/dashboard"),
+      CloudBite.api("/api/admin/customers?limit=15"),
+    ]);
+
+    const s = dash.stats;
+    document.getElementById("kpi-customers").textContent = s.total_customers;
+    document.getElementById("kpi-restaurants").textContent = `${s.active_restaurants}/${s.total_restaurants}`;
+    document.getElementById("kpi-menu").textContent = s.total_menu_items;
+    document.getElementById("kpi-orders").textContent = `${s.total_orders} (${CloudBite.formatCurrency(s.total_revenue)})`;
+
+    const recentBody = document.getElementById("admin-recent-orders");
+    recentBody.innerHTML = (dash.recent_orders || []).length
+      ? dash.recent_orders.map(o => `
+        <tr>
+          <td class="fw-semibold"><a href="/track-order/${encodeURIComponent(o.order_id)}">${esc(o.order_id)}</a></td>
+          <td>${esc(o.customer_name)}</td>
+          <td>${esc(o.restaurant_name)}</td>
+          <td class="fw-semibold">${CloudBite.formatCurrency(o.total_amount)}</td>
+          <td>${CloudBite.statusBadge(o.status)}</td>
+        </tr>`).join("")
+      : `<tr><td colspan="5" class="text-center text-muted">No orders yet.</td></tr>`;
+
+    const custBody = document.getElementById("admin-customers-list");
+    custBody.innerHTML = (custData.customers || []).length
+      ? custData.customers.map(c => `
+        <tr>
+          <td class="fw-semibold">${esc(c.name)}</td>
+          <td>${esc(c.email)}</td>
+          <td>${esc(c.phone)}</td>
+          <td class="text-muted">${esc(c.address)}</td>
+        </tr>`).join("")
+      : `<tr><td colspan="4" class="text-center text-muted">No customers registered.</td></tr>`;
+
+    const statusWrap = document.getElementById("admin-status-breakdown");
+    statusWrap.innerHTML = Object.entries(s.status_counts || {}).map(([k, v]) => `
+      <div class="d-flex justify-content-between align-items-center py-1 border-bottom">
+        <span>${CloudBite.statusBadge(k)}</span>
+        <span class="fw-bold">${v}</span>
+      </div>`).join("");
+
+    const sys = dash.system;
+    document.getElementById("admin-system-info").innerHTML = `
+      <div class="mb-2"><strong>Runtime Mode:</strong> <span class="badge bg-dark">${esc(sys.app_mode.toUpperCase())}</span></div>
+      <div class="mb-2"><strong>AWS Region:</strong> ${esc(sys.aws_region)}</div>
+      <div class="mb-2"><strong>SNS Topic Configured:</strong> ${sys.sns_configured ? "Yes" : "No (Local Simulation)"}</div>
+      <div class="mt-2"><strong>DynamoDB Tables:</strong>
+        <ul class="ps-3 mb-0 mt-1">
+          ${Object.keys(sys.dynamodb_schema || {}).map(t => `<li><code>${esc(t)}</code></li>`).join("")}
+        </ul>
+      </div>`;
+  } catch (err) {
+    CloudBite.toast(err.message, "error");
+  }
+});
+</script>
+{% endblock %}

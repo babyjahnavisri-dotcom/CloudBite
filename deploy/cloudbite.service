@@ -1,0 +1,17 @@
+[Unit]
+Description=CloudBite Gunicorn Web Application
+After=network.target
+
+[Service]
+Type=simple
+User=www-data
+Group=www-data
+WorkingDirectory=/var/www/cloudbite
+EnvironmentFile=/var/www/cloudbite/.env
+ExecStart=/var/www/cloudbite/.venv/bin/gunicorn -c /var/www/cloudbite/gunicorn.conf.py wsgi:app
+ExecReload=/bin/kill -s HUP $MAINPID
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

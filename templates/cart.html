@@ -1,0 +1,178 @@
+{% extends "base.html" %}
+{% block title %}Your Shopping Cart – CloudBite{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+      <h1 class="cb-section-title mb-1">Your Cart</h1>
+      <p id="cart-restaurant-subtitle" class="text-muted mb-0">Review your selected items before checkout</p>
+    </div>
+    <button id="clear-cart-btn" class="btn btn-outline-danger btn-sm d-none">
+      <i class="bi bi-trash me-1"></i>Clear Cart
+    </button>
+  </div>
+
+  <div id="cart-loading" class="text-center py-5 text-muted">Loading your cart...</div>
+
+  <div id="cart-empty" class="cb-card-static p-5 text-center d-none">
+    <i class="bi bi-bag-x fs-1 mb-3 d-block" style="color:var(--cb-orange)"></i>
+    <h4 class="fw-bold">Your CloudBite cart is empty</h4>
+    <p class="text-muted mb-4">Explore local restaurants and add your favorite dishes to get started.</p>
+    <a href="{{ url_for('restaurants_page') }}" class="btn btn-cb-primary px-4">Explore Restaurants</a>
+  </div>
+
+  <div id="cart-content" class="row g-4 d-none">
+    <div class="col-lg-8">
+      <div id="cart-items-list" class="cb-card-static p-3 p-md-4 d-flex flex-column gap-3"></div>
+    </div>
+    <div class="col-lg-4">
+      <div class="cb-card-static p-4">
+        <h5 class="fw-bold mb-3">Order Summary</h5>
+        <div class="d-flex justify-content-between mb-2 small">
+          <span class="text-muted">Item Subtotal</span>
+          <span id="summary-subtotal" class="fw-semibold">₹0.00</span>
+        </div>
+        <div class="d-flex justify-content-between mb-2 small">
+          <span class="text-muted">Delivery Fee <span class="text-success">(Free over ₹499)</span></span>
+          <span id="summary-delivery" class="fw-semibold">₹0.00</span>
+        </div>
+        <div class="d-flex justify-content-between mb-3 small">
+          <span class="text-muted">Taxes (5% GST)</span>
+          <span id="summary-tax" class="fw-semibold">₹0.00</span>
+        </div>
+        <hr />
+        <div class="d-flex justify-content-between fs-5 fw-bold mb-4">
+          <span>Total</span>
+          <span id="summary-total" style="color:var(--cb-orange)">₹0.00</span>
+        </div>
+        {% if current_user %}
+          <a href="{{ url_for('checkout_page') }}" class="btn btn-cb-primary w-100 py-2">
+            Proceed to Checkout <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        {% else %}
+          <a href="{{ url_for('login_page', next='/checkout') }}" class="btn btn-cb-primary w-100 py-2">
+            Sign In to Checkout <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const esc = CloudBite.escapeHtml;
+  const loadingEl = document.getElementById("cart-loading");
+  const emptyEl = document.getElementById("cart-empty");
+  const contentEl = document.getElementById("cart-content");
+  const itemsList = document.getElementById("cart-items-list");
+  const clearBtn = document.getElementById("clear-cart-btn");
+  const subtitle = document.getElementById("cart-restaurant-subtitle");
+
+  function renderCart(cart) {
+    loadingEl.classList.add("d-none");
+    if (!cart || !cart.items || !cart.items.length) {
+      emptyEl.classList.remove("d-none");
+      contentEl.classList.add("d-none");
+      clearBtn.classList.add("d-none");
+      subtitle.textContent = "Your cart is currently empty";
+      return;
+    }
+
+    emptyEl.classList.add("d-none");
+    contentEl.classList.remove("d-none");
+    clearBtn.classList.remove("d-none");
+    subtitle.innerHTML = `Ordering from <a href="/restaurants/${encodeURIComponent(cart.restaurant_id)}" class="fw-bold" style="color:var(--cb-orange)">${esc(cart.restaurant_name)}</a>`;
+
+    itemsList.innerHTML = cart.items.map(item => `
+      <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 pb-3 border-bottom">
+        <div class="d-flex align-items-center gap-3">
+          <img src="${esc(item.image)}" alt="${esc(item.name)}" width="72" height="72" class="rounded-3 object-fit-cover" />
+          <div>
+            <div class="d-flex align-items-center gap-2">
+              <span class="cb-diet-dot ${item.is_veg ? "" : "non-veg"}"></span>
+              <h6 class="fw-bold mb-0">${esc(item.name)}</h6>
+            </div>
+            <div class="small text-muted">${CloudBite.formatCurrency(item.price)} each</div>
+          </div>
+        </div>
+        <div class="d-flex align-items-center justify-content-between gap-3">
+          <div class="btn-group btn-group-sm" role="group">
+            <button class="btn btn-outline-secondary qty-btn" data-id="${esc(item.item_id)}" data-qty="${item.quantity - 1}">−</button>
+            <span class="btn btn-light fw-bold disabled">${item.quantity}</span>
+            <button class="btn btn-outline-secondary qty-btn" data-id="${esc(item.item_id)}" data-qty="${item.quantity + 1}">+</button>
+          </div>
+          <span class="fw-bold" style="min-width:85px; text-align:right">${CloudBite.formatCurrency(item.line_total)}</span>
+          <button class="btn btn-sm btn-link text-danger remove-btn" data-id="${esc(item.item_id)}" title="Remove item">
+            <i class="bi bi-x-lg"></i>
+          </button>
+        </div>
+      </div>
+    `).join("");
+
+    document.getElementById("summary-subtotal").textContent = CloudBite.formatCurrency(cart.subtotal);
+    document.getElementById("summary-delivery").textContent = CloudBite.formatCurrency(cart.delivery_fee);
+    document.getElementById("summary-tax").textContent = CloudBite.formatCurrency(cart.tax_amount);
+    document.getElementById("summary-total").textContent = CloudBite.formatCurrency(cart.total_amount);
+
+    itemsList.querySelectorAll(".qty-btn").forEach(btn => {
+      btn.addEventListener("click", () => updateQty(btn.dataset.id, Number(btn.dataset.qty)));
+    });
+    itemsList.querySelectorAll(".remove-btn").forEach(btn => {
+      btn.addEventListener("click", () => removeItem(btn.dataset.id));
+    });
+  }
+
+  async function loadCart() {
+    try {
+      const data = await CloudBite.api("/api/cart");
+      renderCart(data.cart);
+    } catch (err) {
+      CloudBite.toast(err.message, "error");
+    }
+  }
+
+  async function updateQty(itemId, qty) {
+    try {
+      const data = await CloudBite.api(`/api/cart/items/${encodeURIComponent(itemId)}`, {
+        method: "PUT",
+        body: { quantity: qty },
+      });
+      renderCart(data.cart);
+      CloudBite.refreshCartBadge();
+    } catch (err) {
+      CloudBite.toast(err.message, "error");
+    }
+  }
+
+  async function removeItem(itemId) {
+    try {
+      const data = await CloudBite.api(`/api/cart/items/${encodeURIComponent(itemId)}`, {
+        method: "DELETE",
+      });
+      renderCart(data.cart);
+      CloudBite.refreshCartBadge();
+      CloudBite.toast("Item removed.", "info");
+    } catch (err) {
+      CloudBite.toast(err.message, "error");
+    }
+  }
+
+  clearBtn.addEventListener("click", async () => {
+    try {
+      const data = await CloudBite.api("/api/cart", { method: "DELETE" });
+      renderCart(data.cart);
+      CloudBite.refreshCartBadge();
+      CloudBite.toast("Cart cleared.", "info");
+    } catch (err) {
+      CloudBite.toast(err.message, "error");
+    }
+  });
+
+  loadCart();
+});
+</script>
+{% endblock %}

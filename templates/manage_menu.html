@@ -1,0 +1,217 @@
+{% extends "base.html" %}
+{% block title %}Manage Menu – CloudBite Admin{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+      <h1 class="cb-section-title mb-1">Menu Management</h1>
+      <p class="text-muted mb-0">Add, edit, toggle availability, or delete dishes across restaurants</p>
+    </div>
+    <a href="{{ url_for('admin_dashboard_page') }}" class="btn btn-cb-outline btn-sm">Back to Dashboard</a>
+  </div>
+
+  <div class="row g-4">
+    <div class="col-lg-4">
+      <div class="cb-card-static p-4">
+        <h5 id="menu-form-title" class="fw-bold mb-3">Add Menu Item</h5>
+        <form id="admin-menu-form">
+          <input type="hidden" id="m-edit-id" />
+          <div class="mb-2">
+            <label class="form-label small fw-semibold">Restaurant</label>
+            <select id="m-rest-id" class="form-select form-select-sm" required></select>
+          </div>
+          <div class="mb-2">
+            <label class="form-label small fw-semibold">Dish Name</label>
+            <input type="text" id="m-name" class="form-control form-control-sm" required />
+          </div>
+          <div class="row g-2 mb-2">
+            <div class="col-6">
+              <label class="form-label small fw-semibold">Price (₹)</label>
+              <input type="number" step="0.01" min="1" id="m-price" class="form-control form-control-sm" required />
+            </div>
+            <div class="col-6">
+              <label class="form-label small fw-semibold">Category</label>
+              <select id="m-category" class="form-select form-select-sm" required></select>
+            </div>
+          </div>
+          <div class="mb-2">
+            <label class="form-label small fw-semibold">Description</label>
+            <textarea id="m-desc" class="form-control form-control-sm" rows="2"></textarea>
+          </div>
+          <div class="mb-2">
+            <label class="form-label small fw-semibold">Image Path</label>
+            <input type="text" id="m-image" class="form-control form-control-sm" value="/static/images/hyderabadi-chicken-biryani.jpg" />
+          </div>
+          <div class="d-flex gap-4 mb-3">
+            <div class="form-check">
+              <input class="form-check-input" type="checkbox" id="m-veg" checked />
+              <label class="form-check-label small" for="m-veg">Vegetarian</label>
+            </div>
+            <div class="form-check">
+              <input class="form-check-input" type="checkbox" id="m-avail" checked />
+              <label class="form-check-label small" for="m-avail">Available</label>
+            </div>
+          </div>
+          <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-cb-primary btn-sm flex-grow-1">Save Dish</button>
+            <button type="button" id="m-cancel-btn" class="btn btn-cb-outline btn-sm d-none">Cancel</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div class="col-lg-8">
+      <div class="cb-card-static p-4">
+        <div class="d-flex justify-content-between align-items-center mb-3 gap-2">
+          <h5 class="fw-bold mb-0">Menu Items</h5>
+          <select id="filter-rest-select" class="form-select form-select-sm" style="width:auto">
+            <option value="">All Restaurants</option>
+          </select>
+        </div>
+        <div class="table-responsive">
+          <table class="table align-middle small mb-0">
+            <thead class="table-light">
+              <tr><th>Dish</th><th>Restaurant</th><th>Price</th><th>Status</th><th>Actions</th></tr>
+            </thead>
+            <tbody id="admin-menu-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const esc = CloudBite.escapeHtml;
+  const tbody = document.getElementById("admin-menu-tbody");
+  const restSelect = document.getElementById("m-rest-id");
+  const filterSelect = document.getElementById("filter-rest-select");
+  const catSelect = document.getElementById("m-category");
+  const form = document.getElementById("admin-menu-form");
+  const cancelBtn = document.getElementById("m-cancel-btn");
+
+  async function initSelects() {
+    const [restData, catData] = await Promise.all([
+      CloudBite.api("/api/restaurants?active_only=false&limit=100"),
+      CloudBite.api("/api/categories"),
+    ]);
+    const rests = restData.restaurants || [];
+    restSelect.innerHTML = rests.map(r => `<option value="${esc(r.restaurant_id)}">${esc(r.name)}</option>`).join("");
+    filterSelect.innerHTML = `<option value="">All Restaurants</option>` + restSelect.innerHTML;
+    catSelect.innerHTML = (catData.categories || []).map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
+  }
+
+  function resetForm() {
+    document.getElementById("m-edit-id").value = "";
+    document.getElementById("menu-form-title").textContent = "Add Menu Item";
+    form.reset();
+    document.getElementById("m-image").value = "/static/images/hyderabadi-chicken-biryani.jpg";
+    document.getElementById("m-veg").checked = true;
+    document.getElementById("m-avail").checked = true;
+    cancelBtn.classList.add("d-none");
+  }
+
+  async function loadMenu() {
+    const restId = filterSelect.value;
+    const qs = restId ? `?restaurant_id=${encodeURIComponent(restId)}&limit=200` : "?limit=200";
+    const data = await CloudBite.api(`/api/menu${qs}`);
+    const items = data.items || [];
+    tbody.innerHTML = items.map(m => `
+      <tr>
+        <td>
+          <div class="fw-bold">${esc(m.name)}</div>
+          <div class="text-muted">${esc(m.category)} &bull; ${m.is_veg ? "Veg" : "Non-Veg"}</div>
+        </td>
+        <td>${esc(m.restaurant_name)}</td>
+        <td class="fw-semibold">${CloudBite.formatCurrency(m.price)}</td>
+        <td>
+          <button class="btn btn-sm ${m.available ? "btn-success" : "btn-secondary"} toggle-avail-btn" data-rest="${esc(m.restaurant_id)}" data-id="${esc(m.item_id)}" data-avail="${m.available}">
+            ${m.available ? "Available" : "Hidden"}
+          </button>
+        </td>
+        <td>
+          <div class="d-flex gap-1">
+            <button class="btn btn-sm btn-outline-primary edit-m-btn" data-id="${esc(m.item_id)}">Edit</button>
+            <button class="btn btn-sm btn-outline-danger del-m-btn" data-rest="${esc(m.restaurant_id)}" data-id="${esc(m.item_id)}">Delete</button>
+          </div>
+        </td>
+      </tr>`).join("");
+
+    tbody.querySelectorAll(".toggle-avail-btn").forEach(btn => {
+      btn.addEventListener("click", async () => {
+        const nextAvail = btn.dataset.avail !== "true";
+        await CloudBite.api(`/api/menu/${encodeURIComponent(btn.dataset.rest)}/${encodeURIComponent(btn.dataset.id)}`, {
+          method: "PUT",
+          body: { available: nextAvail },
+        });
+        loadMenu();
+      });
+    });
+
+    tbody.querySelectorAll(".edit-m-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const m = items.find(x => x.item_id === btn.dataset.id);
+        if (!m) return;
+        document.getElementById("m-edit-id").value = m.item_id;
+        document.getElementById("menu-form-title").textContent = `Edit: ${m.name}`;
+        restSelect.value = m.restaurant_id;
+        document.getElementById("m-name").value = m.name;
+        document.getElementById("m-price").value = m.price;
+        catSelect.value = m.category;
+        document.getElementById("m-desc").value = m.description;
+        document.getElementById("m-image").value = m.image;
+        document.getElementById("m-veg").checked = Boolean(m.is_veg);
+        document.getElementById("m-avail").checked = Boolean(m.available);
+        cancelBtn.classList.remove("d-none");
+      });
+    });
+
+    tbody.querySelectorAll(".del-m-btn").forEach(btn => {
+      btn.addEventListener("click", async () => {
+        if (!confirm("Delete this menu item?")) return;
+        await CloudBite.api(`/api/menu/${encodeURIComponent(btn.dataset.rest)}/${encodeURIComponent(btn.dataset.id)}`, { method: "DELETE" });
+        CloudBite.toast("Menu item deleted.", "success");
+        loadMenu();
+      });
+    });
+  }
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const editId = document.getElementById("m-edit-id").value;
+    const restId = restSelect.value;
+    const payload = {
+      restaurant_id: restId,
+      name: document.getElementById("m-name").value.trim(),
+      price: Number(document.getElementById("m-price").value),
+      category: catSelect.value,
+      description: document.getElementById("m-desc").value.trim(),
+      image: document.getElementById("m-image").value.trim(),
+      is_veg: document.getElementById("m-veg").checked,
+      available: document.getElementById("m-avail").checked,
+    };
+    try {
+      if (editId) {
+        await CloudBite.api(`/api/menu/${encodeURIComponent(restId)}/${encodeURIComponent(editId)}`, { method: "PUT", body: payload });
+        CloudBite.toast("Menu item updated!", "success");
+      } else {
+        await CloudBite.api("/api/menu", { method: "POST", body: payload });
+        CloudBite.toast("Menu item added!", "success");
+      }
+      resetForm();
+      loadMenu();
+    } catch (err) {
+      CloudBite.toast(err.message, "error");
+    }
+  });
+
+  cancelBtn.addEventListener("click", resetForm);
+  filterSelect.addEventListener("change", loadMenu);
+  initSelects().then(loadMenu);
+});
+</script>
+{% endblock %}

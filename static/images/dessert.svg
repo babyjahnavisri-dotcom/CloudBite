@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 280" fill="none">
+  <rect width="400" height="280" fill="#FFF1F2"/>
+  <ellipse cx="200" cy="205" rx="108" ry="22" fill="#E5E7EB"/>
+  <!-- Gulab Jamun / Chocolate Lava Bowl -->
+  <circle cx="165" cy="145" r="36" fill="#92400E"/>
+  <circle cx="235" cy="145" r="36" fill="#78350F"/>
+  <circle cx="200" cy="112" r="34" fill="#B45309"/>
+  <circle cx="194" cy="100" r="8" fill="#FDE68A" opacity="0.6"/>
+  <path d="M188 78C196 66 212 68 208 82C200 86 192 84 188 78Z" fill="#16A34A"/>
+  <circle cx="152" cy="132" r="5" fill="#FDE68A" opacity="0.7"/>
+  <circle cx="242" cy="132" r="5" fill="#FDE68A" opacity="0.7"/>
+</svg>

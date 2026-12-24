@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="640" y2="480" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#232732"/>
+      <stop offset="1" stop-color="#14171F"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(320 240) rotate(90) scale(200)">
+      <stop stop-color="#FF5A1F" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#FF5A1F" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="640" height="480" rx="32" fill="url(#bg)"/>
+  <circle cx="320" cy="240" r="200" fill="url(#glow)"/>
+  <!-- Outer Plate -->
+  <circle cx="320" cy="240" r="158" fill="#FFF8F1"/>
+  <circle cx="320" cy="240" r="138" fill="#FDECE1"/>
+  <!-- Biryani Bowl / Main Platter -->
+  <circle cx="320" cy="240" r="118" fill="#F59E0B"/>
+  <circle cx="320" cy="240" r="106" fill="#FBBF24"/>
+  <!-- Rice grains & spices -->
+  <ellipse cx="280" cy="210" rx="18" ry="8" transform="rotate(-25 280 210)" fill="#FFFBEB"/>
+  <ellipse cx="350" cy="200" rx="16" ry="7" transform="rotate(20 350 200)" fill="#FFFBEB"/>
+  <ellipse cx="305" cy="275" rx="20" ry="8" transform="rotate(15 305 275)" fill="#FFFBEB"/>
+  <ellipse cx="360" cy="265" rx="15" ry="7" transform="rotate(-30 360 265)" fill="#FFFBEB"/>
+  <!-- Roasted Chicken / Paneer Pieces -->
+  <rect x="255" y="218" width="44" height="32" rx="14" transform="rotate(-12 255 218)" fill="#C2410C"/>
+  <rect x="330" y="212" width="46" height="34" rx="15" transform="rotate(18 330 212)" fill="#9A3412"/>
+  <rect x="295" y="250" width="48" height="32" rx="14" transform="rotate(5 295 250)" fill="#EA580C"/>
+  <!-- Garnish Leaves -->
+  <path d="M312 195C322 182 338 184 334 198C326 204 316 202 312 195Z" fill="#16A34A"/>
+  <path d="M275 262C265 252 250 258 258 270C267 273 275 268 275 262Z" fill="#16A34A"/>
+  <path d="M368 242C380 235 390 245 380 254C371 255 366 248 368 242Z" fill="#22C55E"/>
+  <!-- Side Chutney Bowl -->
+  <circle cx="515" cy="145" r="46" fill="#FFF8F1"/>
+  <circle cx="515" cy="145" r="34" fill="#16A34A"/>
+  <circle cx="515" cy="145" r="14" fill="#86EFAC" opacity="0.6"/>
+  <!-- Side Raita Bowl -->
+  <circle cx="125" cy="340" r="48" fill="#FFF8F1"/>
+  <circle cx="125" cy="340" r="36" fill="#FEF3C7"/>
+  <circle cx="120" cy="336" r="5" fill="#EF4444"/>
+  <circle cx="134" cy="346" r="4" fill="#16A34A"/>
+  <!-- Floating Badge -->
+  <rect x="40" y="36" width="186" height="44" rx="22" fill="#FF5A1F"/>
+  <text x="133" y="63" text-anchor="middle" fill="#FFFFFF" font-family="system-ui,sans-serif" font-size="16" font-weight="700">30 MIN DELIVERY</text>
+</svg>

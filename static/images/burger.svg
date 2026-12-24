@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 280" fill="none">
+  <rect width="400" height="280" fill="#FEF3C7"/>
+  <!-- Top Bun -->
+  <path d="M105 130C105 84 146 64 200 64C254 64 295 84 295 130H105Z" fill="#D97706"/>
+  <ellipse cx="165" cy="88" rx="6" ry="3" fill="#FFFBEB"/>
+  <ellipse cx="205" cy="80" rx="6" ry="3" fill="#FFFBEB"/>
+  <ellipse cx="240" cy="92" rx="6" ry="3" fill="#FFFBEB"/>
+  <!-- Lettuce -->
+  <path d="M95 142C112 128 130 150 150 138C170 126 188 148 205 138C225 126 244 148 265 138C280 130 296 144 305 140" stroke="#16A34A" stroke-width="14" stroke-linecap="round"/>
+  <!-- Cheese -->
+  <path d="M105 148H295L265 174L228 156H105V148Z" fill="#FBBF24"/>
+  <!-- Patty -->
+  <rect x="98" y="156" width="204" height="32" rx="16" fill="#78350F"/>
+  <!-- Bottom Bun -->
+  <rect x="106" y="190" width="188" height="28" rx="12" fill="#B45309"/>
+</svg>

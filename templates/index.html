@@ -1,0 +1,333 @@
+{% extends "base.html" %}
+{% block title %}CloudBite – Delicious Food, Delivered to Your Door{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="cb-hero">
+  <div class="container position-relative" style="z-index:2">
+    <div class="row align-items-center g-5">
+      <div class="col-lg-6">
+        <div class="cb-hero-badge">
+          <i class="bi bi-lightning-charge-fill"></i> Hot &amp; Fresh &bull; Live Order Tracking &bull; Cash on Delivery
+        </div>
+        <h1 class="cb-hero-title">Delicious Food, Delivered to Your Door.</h1>
+        <p class="cb-hero-subtitle">
+          Explore top-rated local restaurants, craft your perfect meal from authentic Indian, Chinese, Pizza, and Dessert kitchens, and track every step from kitchen to doorstep.
+        </p>
+        <form id="hero-search-form" class="cb-hero-search mb-4">
+          <input id="hero-search-input" type="text" placeholder="Search Biryani, Dosa, Pizza, or restaurant name..." aria-label="Search food or restaurants" />
+          <button type="submit" class="btn btn-cb-primary px-4">Search</button>
+        </form>
+        <div class="d-flex flex-wrap align-items-center gap-3">
+          <a href="{{ url_for('restaurants_page') }}" class="btn btn-cb-primary btn-lg px-4">
+            Explore Restaurants <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+          <a href="{{ url_for('register_page') }}" class="btn btn-outline-light btn-lg rounded-3 px-4">
+            Create Free Account
+          </a>
+        </div>
+        <div class="row g-3 mt-4 pt-2 border-top border-secondary border-opacity-25">
+          <div class="col-4">
+            <div class="fs-4 fw-bold text-white">25-35m</div>
+            <div class="small text-secondary">Avg. Delivery</div>
+          </div>
+          <div class="col-4">
+            <div class="fs-4 fw-bold text-white">4.8 ★</div>
+            <div class="small text-secondary">Customer Rating</div>
+          </div>
+          <div class="col-4">
+            <div class="fs-4 fw-bold text-white">AWS</div>
+            <div class="small text-secondary">DynamoDB &amp; SNS</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-6 text-center">
+        <img src="{{ url_for('static', filename='images/hero-food.jpg') }}" alt="Delicious CloudBite Platter" class="cb-hero-img img-fluid" />
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Food Categories -->
+<section class="cb-section pb-3">
+  <div class="container">
+    <div class="d-flex justify-content-between align-items-end mb-4 flex-wrap gap-2">
+      <div>
+        <span class="text-uppercase fw-bold small" style="color:var(--cb-orange)">Browse by Craving</span>
+        <h2 class="cb-section-title mb-0">Food Categories</h2>
+      </div>
+      <a href="{{ url_for('restaurants_page') }}" class="fw-bold small" style="color:var(--cb-orange)">View All Restaurants <i class="bi bi-chevron-right"></i></a>
+    </div>
+    <div id="home-categories" class="d-flex flex-wrap gap-2">
+      <button class="cb-cat-pill active" data-category="all">All Dishes</button>
+    </div>
+  </div>
+</section>
+
+<!-- Featured Restaurants -->
+<section class="cb-section pt-4">
+  <div class="container">
+    <div class="d-flex justify-content-between align-items-end mb-4 flex-wrap gap-2">
+      <div>
+        <span class="text-uppercase fw-bold small" style="color:var(--cb-orange)">Handpicked Kitchens</span>
+        <h2 class="cb-section-title mb-0">Featured Restaurants</h2>
+      </div>
+      <a href="{{ url_for('restaurants_page') }}" class="btn btn-cb-outline btn-sm">Explore All</a>
+    </div>
+    <div id="featured-restaurants" class="row g-4">
+      <div class="col-12 text-center py-4 text-muted">Loading featured restaurants...</div>
+    </div>
+  </div>
+</section>
+
+<!-- Popular Food Section -->
+<section class="cb-section-alt">
+  <div class="container">
+    <div class="d-flex justify-content-between align-items-end mb-4 flex-wrap gap-2">
+      <div>
+        <span class="text-uppercase fw-bold small" style="color:var(--cb-orange)">Customer Favorites</span>
+        <h2 class="cb-section-title mb-0">Popular Dishes</h2>
+      </div>
+      <span id="popular-filter-label" class="small text-muted fw-semibold">Showing top picks</span>
+    </div>
+    <div id="popular-food-grid" class="row g-4">
+      <div class="col-12 text-center py-4 text-muted">Loading popular dishes...</div>
+    </div>
+  </div>
+</section>
+
+<!-- How It Works -->
+<section class="cb-section">
+  <div class="container">
+    <div class="text-center mb-5">
+      <span class="text-uppercase fw-bold small" style="color:var(--cb-orange)">Simple 4-Step Experience</span>
+      <h2 class="cb-section-title">How CloudBite Works</h2>
+    </div>
+    <div class="row g-4">
+      <div class="col-md-6 col-lg-3">
+        <div class="cb-card-static p-4 h-100">
+          <div class="cb-step-icon">1</div>
+          <h5 class="fw-bold">Discover Kitchens</h5>
+          <p class="text-muted small mb-0">Search restaurants by cuisine, dish name, or ratings and inspect verified menus.</p>
+        </div>
+      </div>
+      <div class="col-md-6 col-lg-3">
+        <div class="cb-card-static p-4 h-100">
+          <div class="cb-step-icon">2</div>
+          <h5 class="fw-bold">Build Your Cart</h5>
+          <p class="text-muted small mb-0">Add dishes, adjust quantities dynamically, and review transparent taxes and fees.</p>
+        </div>
+      </div>
+      <div class="col-md-6 col-lg-3">
+        <div class="cb-card-static p-4 h-100">
+          <div class="cb-step-icon">3</div>
+          <h5 class="fw-bold">Confirm &amp; Cook</h5>
+          <p class="text-muted small mb-0">Place your Cash on Delivery order and get instant confirmation via Amazon SNS alerts.</p>
+        </div>
+      </div>
+      <div class="col-md-6 col-lg-3">
+        <div class="cb-card-static p-4 h-100">
+          <div class="cb-step-icon">4</div>
+          <h5 class="fw-bold">Live Tracking</h5>
+          <p class="text-muted small mb-0">Follow every milestone from Pending to Preparing, Out for Delivery, and Delivered.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Why Choose CloudBite -->
+<section class="cb-section-alt">
+  <div class="container">
+    <div class="row align-items-center g-5">
+      <div class="col-lg-5">
+        <span class="text-uppercase fw-bold small" style="color:var(--cb-orange)">Built for Reliability</span>
+        <h2 class="cb-section-title mb-3">Why Choose CloudBite?</h2>
+        <p class="text-muted mb-4">
+          Designed for small and medium restaurants as well as hungry customers, CloudBite replaces manual phone orders with automated cloud workflows.
+        </p>
+        <a href="{{ url_for('restaurants_page') }}" class="btn btn-cb-primary">Order Now</a>
+      </div>
+      <div class="col-lg-7">
+        <div class="row g-3">
+          <div class="col-sm-6">
+            <div class="p-4 rounded-4 border bg-light h-100">
+              <i class="bi bi-shield-check fs-3 text-success mb-2 d-block"></i>
+              <h6 class="fw-bold">Server-Validated Pricing</h6>
+              <p class="small text-muted mb-0">Every order total is verified against the live menu database to eliminate tampering.</p>
+            </div>
+          </div>
+          <div class="col-sm-6">
+            <div class="p-4 rounded-4 border bg-light h-100">
+              <i class="bi bi-bell-fill fs-3 mb-2 d-block" style="color:var(--cb-orange)"></i>
+              <h6 class="fw-bold">Instant Order Alerts</h6>
+              <p class="small text-muted mb-0">Amazon SNS-backed status notifications keep customers informed at every milestone.</p>
+            </div>
+          </div>
+          <div class="col-sm-6">
+            <div class="p-4 rounded-4 border bg-light h-100">
+              <i class="bi bi-speedometer2 fs-3 text-primary mb-2 d-block"></i>
+              <h6 class="fw-bold">Dedicated Partner Portals</h6>
+              <p class="small text-muted mb-0">Restaurants accept orders and manage availability in seconds; admins monitor everything.</p>
+            </div>
+          </div>
+          <div class="col-sm-6">
+            <div class="p-4 rounded-4 border bg-light h-100">
+              <i class="bi bi-cloud-check fs-3 text-dark mb-2 d-block"></i>
+              <h6 class="fw-bold">AWS Cloud Ready</h6>
+              <p class="small text-muted mb-0">Seamless switch between local demo persistence and Amazon DynamoDB + IAM roles.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Customer Testimonials -->
+<section class="cb-section">
+  <div class="container">
+    <div class="text-center mb-5">
+      <span class="text-uppercase fw-bold small" style="color:var(--cb-orange)">Loved by Foodies</span>
+      <h2 class="cb-section-title">Customer Testimonials</h2>
+    </div>
+    <div class="row g-4">
+      <div class="col-md-4">
+        <div class="cb-card-static p-4 h-100">
+          <div class="text-warning mb-2">★★★★★</div>
+          <p class="small text-muted">"Hyderabadi Biryani from Spice Garden arrived piping hot in 25 minutes. Love the live status tracker!"</p>
+          <div class="fw-bold small mt-3">Ananya R. &mdash; Bengaluru</div>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="cb-card-static p-4 h-100">
+          <div class="text-warning mb-2">★★★★★</div>
+          <p class="small text-muted">"Super clean menu browsing and instant notifications whenever the kitchen starts preparing our dosas."</p>
+          <div class="fw-bold small mt-3">Karthik M. &mdash; Jayanagar</div>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="cb-card-static p-4 h-100">
+          <div class="text-warning mb-2">★★★★★</div>
+          <p class="small text-muted">"As a restaurant partner, managing menu availability and incoming orders takes just two clicks."</p>
+          <div class="fw-bold small mt-3">Vikram M. &mdash; Partner Kitchen</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const esc = CloudBite.escapeHtml;
+  let selectedCategory = "all";
+
+  document.getElementById("hero-search-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const q = document.getElementById("hero-search-input").value.trim();
+    window.location.href = q ? `/restaurants?q=${encodeURIComponent(q)}` : "/restaurants";
+  });
+
+  async function loadCategories() {
+    const catWrap = document.getElementById("home-categories");
+    try {
+      const data = await CloudBite.api("/api/categories");
+      const cats = data.categories || [];
+      catWrap.innerHTML = `<button class="cb-cat-pill active" data-category="all">All Dishes</button>` +
+        cats.map(c => `<button class="cb-cat-pill" data-category="${esc(c)}">${esc(c)}</button>`).join("");
+      catWrap.querySelectorAll(".cb-cat-pill").forEach(btn => {
+        btn.addEventListener("click", () => {
+          catWrap.querySelectorAll(".cb-cat-pill").forEach(b => b.classList.remove("active"));
+          btn.classList.add("active");
+          selectedCategory = btn.dataset.category;
+          loadPopularFood(selectedCategory);
+        });
+      });
+    } catch (err) {
+      console.error(err);
+    }
+  }
+
+  async function loadFeaturedRestaurants() {
+    const wrap = document.getElementById("featured-restaurants");
+    try {
+      const data = await CloudBite.api("/api/restaurants?limit=6");
+      const list = data.restaurants || [];
+      if (!list.length) {
+        wrap.innerHTML = `<div class="col-12 text-center text-muted">No restaurants available right now.</div>`;
+        return;
+      }
+      wrap.innerHTML = list.map(r => `
+        <div class="col-md-6 col-lg-4">
+          <a href="/restaurants/${encodeURIComponent(r.restaurant_id)}" class="text-decoration-none">
+            <div class="cb-card">
+              <img src="${esc(r.image)}" alt="${esc(r.name)}" class="cb-card-img" />
+              <div class="p-4">
+                <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                  <h5 class="fw-bold mb-0">${esc(r.name)}</h5>
+                  <span class="cb-rating-badge">★ ${Number(r.rating).toFixed(1)}</span>
+                </div>
+                <div class="small fw-semibold mb-2" style="color:var(--cb-orange)">${esc(r.cuisine)} &bull; ${esc(r.delivery_time || "25-35 mins")}</div>
+                <p class="small text-muted mb-3">${esc(r.description)}</p>
+                <div class="small text-secondary"><i class="bi bi-geo-alt me-1"></i>${esc(r.address)}</div>
+              </div>
+            </div>
+          </a>
+        </div>
+      `).join("");
+    } catch (err) {
+      wrap.innerHTML = `<div class="col-12 alert alert-danger">Failed to load restaurants.</div>`;
+    }
+  }
+
+  async function loadPopularFood(category = "all") {
+    const wrap = document.getElementById("popular-food-grid");
+    const label = document.getElementById("popular-filter-label");
+    label.textContent = category === "all" ? "Showing top picks" : `Category: ${category}`;
+    try {
+      const qs = category === "all" ? "available_only=true&limit=8" : `available_only=true&category=${encodeURIComponent(category)}&limit=8`;
+      const data = await CloudBite.api(`/api/menu?${qs}`);
+      const items = data.items || [];
+      if (!items.length) {
+        wrap.innerHTML = `<div class="col-12 text-center py-4 text-muted">No dishes found in this category.</div>`;
+        return;
+      }
+      wrap.innerHTML = items.map(item => `
+        <div class="col-sm-6 col-lg-3">
+          <div class="cb-card d-flex flex-column">
+            <img src="${esc(item.image)}" alt="${esc(item.name)}" class="cb-food-img" />
+            <div class="p-3 d-flex flex-column flex-grow-1">
+              <div class="d-flex align-items-center justify-content-between mb-1">
+                <span class="cb-diet-dot ${item.is_veg ? "" : "non-veg"}" title="${item.is_veg ? "Vegetarian" : "Non-Vegetarian"}"></span>
+                <span class="badge bg-light text-dark border small">${esc(item.category)}</span>
+              </div>
+              <h6 class="fw-bold mb-1">${esc(item.name)}</h6>
+              <div class="small text-muted mb-2">${esc(item.restaurant_name)}</div>
+              <p class="small text-secondary flex-grow-1 mb-3">${esc(item.description).slice(0, 75)}...</p>
+              <div class="d-flex justify-content-between align-items-center pt-2 border-top">
+                <span class="fw-bold fs-6">${CloudBite.formatCurrency(item.price)}</span>
+                <button class="btn btn-cb-primary btn-sm px-3 add-cart-btn" data-rest="${esc(item.restaurant_id)}" data-item="${esc(item.item_id)}">
+                  <i class="bi bi-plus-lg"></i> Add
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `).join("");
+
+      wrap.querySelectorAll(".add-cart-btn").forEach(btn => {
+        btn.addEventListener("click", () => CloudBite.addToCart(btn.dataset.rest, btn.dataset.item, 1));
+      });
+    } catch (err) {
+      wrap.innerHTML = `<div class="col-12 alert alert-danger">Could not load dishes.</div>`;
+    }
+  }
+
+  loadCategories();
+  loadFeaturedRestaurants();
+  loadPopularFood();
+});
+</script>
+{% endblock %}

@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% block title %}{{ restaurant.name }} – CloudBite{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+  <!-- Restaurant Banner -->
+  <div class="cb-card-static overflow-hidden mb-4">
+    <div class="row g-0 align-items-center">
+      <div class="col-md-4">
+        <img src="{{ restaurant.image }}" alt="{{ restaurant.name }}" class="w-100 h-100 object-fit-cover" style="min-height:220px; max-height:260px;" />
+      </div>
+      <div class="col-md-8 p-4 p-lg-5">
+        <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+          <div>
+            <span class="badge rounded-pill text-bg-warning mb-2">{{ restaurant.cuisine }}</span>
+            <h1 class="fw-bold mb-1">{{ restaurant.name }}</h1>
+          </div>
+          <span class="cb-rating-badge fs-6">★ {{ "%.1f"|format(restaurant.rating) }}</span>
+        </div>
+        <p class="text-muted mb-3">{{ restaurant.description }}</p>
+        <div class="d-flex flex-wrap gap-4 small text-secondary fw-semibold">
+          <span><i class="bi bi-clock me-1" style="color:var(--cb-orange)"></i>{{ restaurant.delivery_time or "25-35 mins" }}</span>
+          <span><i class="bi bi-geo-alt me-1" style="color:var(--cb-orange)"></i>{{ restaurant.address }}</span>
+          <span><i class="bi bi-cash-coin me-1" style="color:var(--cb-orange)"></i>Cash on Delivery Available</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Menu Filter Bar -->
+  <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+    <div id="menu-category-tabs" class="d-flex flex-wrap gap-2">
+      <button class="cb-cat-pill active" data-cat="all">All Items</button>
+    </div>
+    <input id="menu-search" type="search" class="form-control" style="max-width:280px" placeholder="Search menu items..." />
+  </div>
+
+  <!-- Menu Grid -->
+  <div id="menu-grid" class="row g-4 mb-5">
+    <div class="col-12 text-center py-5 text-muted">Loading menu...</div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const esc = CloudBite.escapeHtml;
+  const restaurantId = {{ restaurant.restaurant_id | tojson }};
+  const menuGrid = document.getElementById("menu-grid");
+  const searchInput = document.getElementById("menu-search");
+  const tabsWrap = document.getElementById("menu-category-tabs");
+
+  let allItems = [];
+  let selectedCat = "all";
+
+  function renderMenu() {
+    const q = searchInput.value.trim().toLowerCase();
+    const filtered = allItems.filter(item => {
+      const catMatch = selectedCat === "all" || item.category === selectedCat;
+      const qMatch = !q || item.name.toLowerCase().includes(q) || item.description.toLowerCase().includes(q);
+      return catMatch && qMatch;
+    });
+
+    if (!filtered.length) {
+      menuGrid.innerHTML = `<div class="col-12 text-center py-5 cb-card-static text-muted">No matching dishes found on this menu.</div>`;
+      return;
+    }
+
+    menuGrid.innerHTML = filtered.map(item => `
+      <div class="col-md-6">
+        <div class="cb-card p-3 d-flex gap-3 align-items-center">
+          <img src="${esc(item.image)}" alt="${esc(item.name)}" class="rounded-3 object-fit-cover flex-shrink-0" width="110" height="110" />
+          <div class="flex-grow-1">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+              <div class="d-flex align-items-center gap-2">
+                <span class="cb-diet-dot ${item.is_veg ? "" : "non-veg"}"></span>
+                <span class="small text-muted fw-semibold">${esc(item.category)}</span>
+              </div>
+              ${item.available ? "" : `<span class="badge bg-secondary">Unavailable</span>`}
+            </div>
+            <h5 class="fw-bold mb-1">${esc(item.name)}</h5>
+            <p class="small text-muted mb-2">${esc(item.description)}</p>
+            <div class="d-flex justify-content-between align-items-center">
+              <span class="fw-bold fs-5">${CloudBite.formatCurrency(item.price)}</span>
+              ${
+                item.available
+                  ? `<button class="btn btn-cb-primary btn-sm px-3 add-item-btn" data-id="${esc(item.item_id)}"><i class="bi bi-bag-plus me-1"></i>Add to Cart</button>`
+                  : `<button class="btn btn-secondary btn-sm" disabled>Out of Stock</button>`
+              }
+            </div>
+          </div>
+        </div>
+      </div>
+    `).join("");
+
+    menuGrid.querySelectorAll(".add-item-btn").forEach(btn => {
+      btn.addEventListener("click", () => CloudBite.addToCart(restaurantId, btn.dataset.id, 1));
+    });
+  }
+
+  async function loadMenu() {
+    try {
+      const data = await CloudBite.api(`/api/menu/${encodeURIComponent(restaurantId)}`);
+      allItems = data.items || [];
+      const cats = [...new Set(allItems.map(i => i.category).filter(Boolean))];
+      tabsWrap.innerHTML = `<button class="cb-cat-pill active" data-cat="all">All Items (${allItems.length})</button>` +
+        cats.map(c => `<button class="cb-cat-pill" data-cat="${esc(c)}">${esc(c)}</button>`).join("");
+      tabsWrap.querySelectorAll(".cb-cat-pill").forEach(btn => {
+        btn.addEventListener("click", () => {
+          tabsWrap.querySelectorAll(".cb-cat-pill").forEach(b => b.classList.remove("active"));
+          btn.classList.add("active");
+          selectedCat = btn.dataset.cat;
+          renderMenu();
+        });
+      });
+      renderMenu();
+    } catch (err) {
+      menuGrid.innerHTML = `<div class="col-12 alert alert-danger">${esc(err.message)}</div>`;
+    }
+  }
+
+  searchInput.addEventListener("input", renderMenu);
+  loadMenu();
+});
+</script>
+{% endblock %}

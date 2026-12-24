@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}Order Confirmed – CloudBite{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="row justify-content-center">
+    <div class="col-lg-8">
+      <div class="cb-card-static p-4 p-md-5 text-center">
+        <div class="mb-3">
+          <span class="d-inline-flex align-items-center justify-content-center rounded-circle bg-success bg-opacity-10 text-success" style="width:78px;height:78px;">
+            <i class="bi bi-check-circle-fill fs-1"></i>
+          </span>
+        </div>
+        <h1 class="fw-bold mb-2">Order Placed Successfully!</h1>
+        <p class="text-muted mb-4">Your order has been transmitted to the kitchen and an order notification has been logged.</p>
+
+        <div id="order-success-body" class="text-start bg-light rounded-4 p-4 border mb-4">
+          <div class="text-center text-muted">Loading order details...</div>
+        </div>
+
+        <div class="d-flex flex-wrap justify-content-center gap-3">
+          <a href="{{ url_for('track_order_page', order_id=order_id) }}" class="btn btn-cb-primary px-4">
+            <i class="bi bi-geo-alt me-1"></i> Track Live Order
+          </a>
+          <a href="{{ url_for('my_orders_page') }}" class="btn btn-cb-outline px-4">View All Orders</a>
+          <a href="{{ url_for('restaurants_page') }}" class="btn btn-cb-dark px-4">Order More Food</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", async () => {
+  const esc = CloudBite.escapeHtml;
+  const orderId = {{ order_id | tojson }};
+  const bodyEl = document.getElementById("order-success-body");
+
+  try {
+    const data = await CloudBite.api(`/api/orders/${encodeURIComponent(orderId)}`);
+    const o = data.order;
+    const latestNotif = (data.notifications || [])[0];
+    bodyEl.innerHTML = `
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+          <div class="small text-muted">Order ID</div>
+          <div class="fw-bold fs-5">${esc(o.order_id)}</div>
+        </div>
+        <div>${CloudBite.statusBadge(o.status)}</div>
+      </div>
+      <div class="row g-3 small mb-3">
+        <div class="col-sm-6"><strong>Restaurant:</strong> ${esc(o.restaurant_name)}</div>
+        <div class="col-sm-6"><strong>Payment:</strong> ${esc(o.payment_method)}</div>
+        <div class="col-12"><strong>Delivery Address:</strong> ${esc(o.delivery_address)}</div>
+      </div>
+      <hr />
+      <div class="d-flex flex-column gap-2 mb-3">
+        ${o.items.map(i => `
+          <div class="d-flex justify-content-between small">
+            <span>${i.quantity} × ${esc(i.name)}</span>
+            <span class="fw-semibold">${CloudBite.formatCurrency(i.line_total)}</span>
+          </div>
+        `).join("")}
+      </div>
+      <div class="d-flex justify-content-between fw-bold border-top pt-2">
+        <span>Total Payable</span>
+        <span style="color:var(--cb-orange)">${CloudBite.formatCurrency(o.total_amount)}</span>
+      </div>
+      ${latestNotif ? `<div class="alert alert-info small mt-3 mb-0"><i class="bi bi-bell-fill me-1"></i><strong>${esc(latestNotif.channel)}:</strong> ${esc(latestNotif.message)}</div>` : ""}
+    `;
+  } catch (err) {
+    bodyEl.innerHTML = `<div class="alert alert-danger mb-0">${esc(err.message)}</div>`;
+  }
+});
+</script>
+{% endblock %}

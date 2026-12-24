@@ -1,0 +1,301 @@
+{% extends "base.html" %}
+{% block title %}Restaurant Partner Dashboard – CloudBite{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+      <span class="badge bg-warning text-dark mb-1">RESTAURANT PARTNER PORTAL</span>
+      <h1 id="rp-name" class="cb-section-title mb-1">Restaurant Dashboard</h1>
+      <p id="rp-meta" class="text-muted mb-0">Manage incoming orders, menu availability, and kitchen profile</p>
+    </div>
+    <button id="rp-refresh" class="btn btn-cb-outline btn-sm"><i class="bi bi-arrow-clockwise me-1"></i>Refresh Orders</button>
+  </div>
+
+  <!-- Stats -->
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3"><div class="cb-kpi-card"><div class="cb-kpi-label">Pending Orders</div><div class="cb-kpi-value text-warning" id="rp-pending">-</div></div></div>
+    <div class="col-6 col-lg-3"><div class="cb-kpi-card"><div class="cb-kpi-label">In Progress</div><div class="cb-kpi-value text-primary" id="rp-active">-</div></div></div>
+    <div class="col-6 col-lg-3"><div class="cb-kpi-card"><div class="cb-kpi-label">Menu Items</div><div class="cb-kpi-value" id="rp-menu-count">-</div></div></div>
+    <div class="col-6 col-lg-3"><div class="cb-kpi-card"><div class="cb-kpi-label">Total Revenue</div><div class="cb-kpi-value text-success" id="rp-revenue">-</div></div></div>
+  </div>
+
+  <div class="row g-4">
+    <!-- Incoming Orders -->
+    <div class="col-lg-7">
+      <div class="cb-card-static p-4 mb-4">
+        <h5 class="fw-bold mb-3">Incoming &amp; Active Orders</h5>
+        <div id="rp-orders-list" class="d-flex flex-column gap-3">
+          <div class="text-muted small">Loading orders...</div>
+        </div>
+      </div>
+
+      <!-- Restaurant Info Editor -->
+      <div class="cb-card-static p-4">
+        <h5 class="fw-bold mb-3">Restaurant Information</h5>
+        <form id="rp-info-form" class="row g-2">
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold">Name</label>
+            <input type="text" id="rp-edit-name" class="form-control form-control-sm" required />
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold">Delivery Time</label>
+            <input type="text" id="rp-edit-time" class="form-control form-control-sm" required />
+          </div>
+          <div class="col-12">
+            <label class="form-label small fw-semibold">Address</label>
+            <input type="text" id="rp-edit-address" class="form-control form-control-sm" required />
+          </div>
+          <div class="col-12">
+            <label class="form-label small fw-semibold">Description</label>
+            <textarea id="rp-edit-desc" class="form-control form-control-sm" rows="2"></textarea>
+          </div>
+          <div class="col-12 mt-2">
+            <button type="submit" class="btn btn-cb-dark btn-sm">Update Restaurant Details</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Menu Management -->
+    <div class="col-lg-5">
+      <div class="cb-card-static p-4 mb-4">
+        <h5 id="rp-menu-form-title" class="fw-bold mb-3">Add Menu Dish</h5>
+        <form id="rp-menu-form">
+          <input type="hidden" id="rp-item-id" />
+          <div class="mb-2">
+            <label class="form-label small fw-semibold">Dish Name</label>
+            <input type="text" id="rp-item-name" class="form-control form-control-sm" required />
+          </div>
+          <div class="row g-2 mb-2">
+            <div class="col-6">
+              <label class="form-label small fw-semibold">Price (₹)</label>
+              <input type="number" step="0.01" min="1" id="rp-item-price" class="form-control form-control-sm" required />
+            </div>
+            <div class="col-6">
+              <label class="form-label small fw-semibold">Category</label>
+              <select id="rp-item-cat" class="form-select form-select-sm"></select>
+            </div>
+          </div>
+          <div class="mb-2">
+            <label class="form-label small fw-semibold">Description</label>
+            <textarea id="rp-item-desc" class="form-control form-control-sm" rows="2"></textarea>
+          </div>
+          <div class="d-flex gap-4 mb-3">
+            <div class="form-check">
+              <input class="form-check-input" type="checkbox" id="rp-item-veg" checked />
+              <label class="form-check-label small" for="rp-item-veg">Veg</label>
+            </div>
+            <div class="form-check">
+              <input class="form-check-input" type="checkbox" id="rp-item-avail" checked />
+              <label class="form-check-label small" for="rp-item-avail">Available</label>
+            </div>
+          </div>
+          <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-cb-primary btn-sm flex-grow-1">Save Dish</button>
+            <button type="button" id="rp-item-cancel" class="btn btn-cb-outline btn-sm d-none">Cancel</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="cb-card-static p-4">
+        <h5 class="fw-bold mb-3">Your Menu</h5>
+        <div id="rp-menu-list" class="d-flex flex-column gap-2" style="max-height:400px; overflow-y:auto;"></div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const esc = CloudBite.escapeHtml;
+  let restaurantId = null;
+
+  const restTransitions = {
+    "Pending": ["Confirmed", "Rejected"],
+    "Confirmed": ["Preparing"],
+    "Preparing": ["Out for Delivery"],
+    "Out for Delivery": ["Delivered"],
+  };
+
+  async function loadCategories() {
+    const data = await CloudBite.api("/api/categories");
+    document.getElementById("rp-item-cat").innerHTML = (data.categories || []).map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
+  }
+
+  async function loadDashboard() {
+    try {
+      const qs = new URLSearchParams(window.location.search).get("restaurant_id");
+      const url = qs ? `/api/restaurant/dashboard?restaurant_id=${encodeURIComponent(qs)}` : "/api/restaurant/dashboard";
+      const data = await CloudBite.api(url);
+      const r = data.restaurant;
+      restaurantId = r.restaurant_id;
+
+      document.getElementById("rp-name").textContent = r.name;
+      document.getElementById("rp-meta").textContent = `${r.cuisine} • ${r.address}`;
+      document.getElementById("rp-edit-name").value = r.name;
+      document.getElementById("rp-edit-time").value = r.delivery_time || "25-35 mins";
+      document.getElementById("rp-edit-address").value = r.address;
+      document.getElementById("rp-edit-desc").value = r.description;
+
+      document.getElementById("rp-pending").textContent = data.stats.pending_orders;
+      document.getElementById("rp-active").textContent = data.stats.active_orders;
+      document.getElementById("rp-menu-count").textContent = data.stats.total_menu_items;
+      document.getElementById("rp-revenue").textContent = CloudBite.formatCurrency(data.stats.revenue);
+
+      const ordersWrap = document.getElementById("rp-orders-list");
+      const orders = data.orders || [];
+      ordersWrap.innerHTML = orders.length ? orders.map(o => {
+        const nextActions = restTransitions[o.status] || [];
+        return `
+          <div class="p-3 rounded-3 border bg-light">
+            <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+              <div>
+                <div class="fw-bold">${esc(o.order_id)} &bull; ${esc(o.customer_name)}</div>
+                <div class="small text-muted">${esc(o.delivery_address)} &bull; ${esc(o.customer_phone)}</div>
+              </div>
+              <div class="text-end">
+                ${CloudBite.statusBadge(o.status)}
+                <div class="fw-bold small mt-1">${CloudBite.formatCurrency(o.total_amount)}</div>
+              </div>
+            </div>
+            <div class="small mb-2">${o.items.map(i => `${i.quantity}× ${esc(i.name)}`).join(", ")}</div>
+            ${nextActions.length ? `
+              <div class="d-flex gap-2">
+                ${nextActions.map(ns => `<button class="btn btn-sm ${ns === "Rejected" ? "btn-outline-danger" : "btn-cb-primary"} rp-status-btn" data-id="${esc(o.order_id)}" data-status="${esc(ns)}">${ns === "Confirmed" ? "Accept Order" : ns === "Rejected" ? "Reject" : `Mark ${ns}`}</button>`).join("")}
+              </div>` : ""}
+          </div>`;
+      }).join("") : `<div class="text-muted small">No orders received yet.</div>`;
+
+      ordersWrap.querySelectorAll(".rp-status-btn").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          try {
+            await CloudBite.api(`/api/orders/${encodeURIComponent(btn.dataset.id)}/status`, {
+              method: "PUT",
+              body: { status: btn.dataset.status },
+            });
+            CloudBite.toast(`Order marked ${btn.dataset.status}`, "success");
+            loadDashboard();
+          } catch (err) {
+            CloudBite.toast(err.message, "error");
+          }
+        });
+      });
+
+      const menuWrap = document.getElementById("rp-menu-list");
+      const menu = data.menu || [];
+      menuWrap.innerHTML = menu.map(m => `
+        <div class="p-2 border rounded-3 d-flex justify-content-between align-items-center gap-2">
+          <div>
+            <div class="fw-bold small">${esc(m.name)} (${CloudBite.formatCurrency(m.price)})</div>
+            <div class="text-muted" style="font-size:0.75rem">${esc(m.category)} &bull; ${m.available ? "Available" : "Unavailable"}</div>
+          </div>
+          <div class="d-flex gap-1">
+            <button class="btn btn-sm ${m.available ? "btn-outline-success" : "btn-outline-secondary"} rp-toggle-btn" data-id="${esc(m.item_id)}" data-avail="${m.available}">${m.available ? "On" : "Off"}</button>
+            <button class="btn btn-sm btn-outline-primary rp-edit-item" data-id="${esc(m.item_id)}">Edit</button>
+            <button class="btn btn-sm btn-outline-danger rp-del-item" data-id="${esc(m.item_id)}">×</button>
+          </div>
+        </div>`).join("");
+
+      menuWrap.querySelectorAll(".rp-toggle-btn").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          await CloudBite.api(`/api/menu/${encodeURIComponent(restaurantId)}/${encodeURIComponent(btn.dataset.id)}`, {
+            method: "PUT",
+            body: { available: btn.dataset.avail !== "true" },
+          });
+          loadDashboard();
+        });
+      });
+
+      menuWrap.querySelectorAll(".rp-edit-item").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const m = menu.find(x => x.item_id === btn.dataset.id);
+          if (!m) return;
+          document.getElementById("rp-item-id").value = m.item_id;
+          document.getElementById("rp-menu-form-title").textContent = `Edit: ${m.name}`;
+          document.getElementById("rp-item-name").value = m.name;
+          document.getElementById("rp-item-price").value = m.price;
+          document.getElementById("rp-item-cat").value = m.category;
+          document.getElementById("rp-item-desc").value = m.description;
+          document.getElementById("rp-item-veg").checked = Boolean(m.is_veg);
+          document.getElementById("rp-item-avail").checked = Boolean(m.available);
+          document.getElementById("rp-item-cancel").classList.remove("d-none");
+        });
+      });
+
+      menuWrap.querySelectorAll(".rp-del-item").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          if (!confirm("Delete this dish?")) return;
+          await CloudBite.api(`/api/menu/${encodeURIComponent(restaurantId)}/${encodeURIComponent(btn.dataset.id)}`, { method: "DELETE" });
+          CloudBite.toast("Dish deleted.", "success");
+          loadDashboard();
+        });
+      });
+    } catch (err) {
+      CloudBite.toast(err.message, "error");
+    }
+  }
+
+  document.getElementById("rp-info-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    try {
+      await CloudBite.api(`/api/restaurants/${encodeURIComponent(restaurantId)}`, {
+        method: "PUT",
+        body: {
+          name: document.getElementById("rp-edit-name").value.trim(),
+          delivery_time: document.getElementById("rp-edit-time").value.trim(),
+          address: document.getElementById("rp-edit-address").value.trim(),
+          description: document.getElementById("rp-edit-desc").value.trim(),
+        },
+      });
+      CloudBite.toast("Restaurant details updated!", "success");
+      loadDashboard();
+    } catch (err) {
+      CloudBite.toast(err.message, "error");
+    }
+  });
+
+  document.getElementById("rp-menu-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const itemId = document.getElementById("rp-item-id").value;
+    const payload = {
+      restaurant_id: restaurantId,
+      name: document.getElementById("rp-item-name").value.trim(),
+      price: Number(document.getElementById("rp-item-price").value),
+      category: document.getElementById("rp-item-cat").value,
+      description: document.getElementById("rp-item-desc").value.trim(),
+      is_veg: document.getElementById("rp-item-veg").checked,
+      available: document.getElementById("rp-item-avail").checked,
+    };
+    try {
+      if (itemId) {
+        await CloudBite.api(`/api/menu/${encodeURIComponent(restaurantId)}/${encodeURIComponent(itemId)}`, { method: "PUT", body: payload });
+        CloudBite.toast("Dish updated!", "success");
+      } else {
+        await CloudBite.api("/api/menu", { method: "POST", body: payload });
+        CloudBite.toast("Dish added!", "success");
+      }
+      document.getElementById("rp-item-id").value = "";
+      document.getElementById("rp-menu-form").reset();
+      document.getElementById("rp-menu-form-title").textContent = "Add Menu Dish";
+      document.getElementById("rp-item-cancel").classList.add("d-none");
+      loadDashboard();
+    } catch (err) {
+      CloudBite.toast(err.message, "error");
+    }
+  });
+
+  document.getElementById("rp-item-cancel").addEventListener("click", () => {
+    document.getElementById("rp-item-id").value = "";
+    document.getElementById("rp-menu-form").reset();
+    document.getElementById("rp-menu-form-title").textContent = "Add Menu Dish";
+    document.getElementById("rp-item-cancel").classList.add("d-none");
+  });
+
+  document.getElementById("rp-refresh").addEventListener("click", loadDashboard);
+  loadCategories().then(loadDashboard);
+});
+</script>
+{% endblock %}

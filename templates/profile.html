@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+{% block title %}My Profile – CloudBite{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="row g-4">
+    <div class="col-lg-7">
+      <div class="cb-card-static p-4 p-md-5">
+        <h2 class="fw-bold mb-1">Account Profile</h2>
+        <p class="text-muted small mb-4">Manage your contact details and default delivery address</p>
+
+        <div id="profile-msg" class="alert d-none small"></div>
+
+        <form id="profile-form" novalidate>
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">Email (Read-Only)</label>
+            <input type="email" class="form-control bg-light" id="prof-email" value="{{ current_user.email }}" readonly />
+          </div>
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <label for="prof-name" class="form-label fw-semibold small">Full Name</label>
+              <input type="text" class="form-control" id="prof-name" value="{{ current_user.name }}" required />
+            </div>
+            <div class="col-md-6">
+              <label for="prof-phone" class="form-label fw-semibold small">Phone</label>
+              <input type="tel" class="form-control" id="prof-phone" value="{{ current_user.phone }}" required />
+            </div>
+          </div>
+          <div class="mb-4">
+            <label for="prof-address" class="form-label fw-semibold small">Delivery Address</label>
+            <textarea class="form-control" id="prof-address" rows="2" required>{{ current_user.address }}</textarea>
+          </div>
+          <hr class="my-4" />
+          <h6 class="fw-bold mb-3">Change Password (Optional)</h6>
+          <div class="row g-3 mb-4">
+            <div class="col-md-6">
+              <label for="prof-curr-pw" class="form-label small">Current Password</label>
+              <input type="password" class="form-control" id="prof-curr-pw" placeholder="Leave blank to keep unchanged" />
+            </div>
+            <div class="col-md-6">
+              <label for="prof-new-pw" class="form-label small">New Password</label>
+              <input type="password" class="form-control" id="prof-new-pw" placeholder="Min 6 characters" />
+            </div>
+          </div>
+          <button type="submit" class="btn btn-cb-primary px-4">Save Changes</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="col-lg-5">
+      <div class="cb-card-static p-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h5 class="fw-bold mb-0">Recent Notifications</h5>
+          <button id="prof-read-all" class="btn btn-sm btn-cb-outline">Mark All Read</button>
+        </div>
+        <div id="prof-notifs" class="d-flex flex-column gap-2" style="max-height:420px; overflow-y:auto;">
+          <div class="text-muted small">Loading notifications...</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const esc = CloudBite.escapeHtml;
+  const form = document.getElementById("profile-form");
+  const msgBox = document.getElementById("profile-msg");
+  const notifsWrap = document.getElementById("prof-notifs");
+
+  async function loadNotifications() {
+    try {
+      const data = await CloudBite.api("/api/notifications");
+      const list = data.notifications || [];
+      if (!list.length) {
+        notifsWrap.innerHTML = `<div class="text-muted small">No notifications yet.</div>`;
+        return;
+      }
+      notifsWrap.innerHTML = list.map(n => `
+        <div class="p-3 rounded-3 border ${n.is_read ? "bg-white opacity-75" : "bg-warning bg-opacity-10"}">
+          <div class="small fw-semibold">${esc(n.message)}</div>
+          <div class="small text-muted mt-1">${esc(n.channel)} &bull; ${new Date(n.created_at).toLocaleString()}</div>
+        </div>
+      `).join("");
+    } catch {}
+  }
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    msgBox.classList.add("d-none");
+    const payload = {
+      name: document.getElementById("prof-name").value.trim(),
+      phone: document.getElementById("prof-phone").value.trim(),
+      address: document.getElementById("prof-address").value.trim(),
+    };
+    const newPw = document.getElementById("prof-new-pw").value;
+    if (newPw) {
+      payload.current_password = document.getElementById("prof-curr-pw").value;
+      payload.new_password = newPw;
+    }
+    try {
+      await CloudBite.api("/api/profile", { method: "PUT", body: payload });
+      msgBox.className = "alert alert-success small";
+      msgBox.textContent = "Profile updated successfully.";
+      msgBox.classList.remove("d-none");
+      CloudBite.toast("Profile saved.", "success");
+    } catch (err) {
+      msgBox.className = "alert alert-danger small";
+      msgBox.textContent = err.message;
+      msgBox.classList.remove("d-none");
+    }
+  });
+
+  document.getElementById("prof-read-all").addEventListener("click", async () => {
+    await CloudBite.api("/api/notifications/read-all", { method: "PUT" });
+    loadNotifications();
+    CloudBite.toast("All notifications marked as read.", "success");
+  });
+
+  loadNotifications();
+});
+</script>
+{% endblock %}
